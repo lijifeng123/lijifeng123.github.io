@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 5.4.2">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+<link rel="stylesheet" href="/lib/font-awesome/css/all.min.css">
+
+<script id="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"lijifeng168.com","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":false,"show_result":false,"style":null},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":false,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}}};
+  </script>
+
+  <meta name="description" content="iOS 面试：Objective-C 和 Swift 的区别，一篇讲透（附 9 道高频追问和混编踩坑实录） 「OC 和 Swift 有什么区别」几乎是 iOS 面试的必考题。它看起来像送分题，但面试官会顺着你的回答一路追问到方法派发、内存布局和 Runtime。本文先给出一套能直接开口的回答框架，再整理 9 道高频追问的参考答案，最后分享 4 个混编项目里真实常见的坑。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="iOS 面试：Objective-C 和 Swift 的区别，一篇讲透（附 9 道高频追问和混编踩坑实录）">
+<meta property="og:url" content="https://lijifeng168.com/2026/11/30/iOS-%E9%9D%A2%E8%AF%95Objective-C-%E5%92%8C-Swift-%E7%9A%84%E5%8C%BA%E5%88%AB%E4%B8%80%E7%AF%87%E8%AE%B2%E9%80%8F/index.html">
+<meta property="og:site_name" content="个人技术生活分享">
+<meta property="og:description" content="iOS 面试：Objective-C 和 Swift 的区别，一篇讲透（附 9 道高频追问和混编踩坑实录） 「OC 和 Swift 有什么区别」几乎是 iOS 面试的必考题。它看起来像送分题，但面试官会顺着你的回答一路追问到方法派发、内存布局和 Runtime。本文先给出一套能直接开口的回答框架，再整理 9 道高频追问的参考答案，最后分享 4 个混编项目里真实常见的坑。">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-11-30T15:42:31.000Z">
+<meta property="article:modified_time" content="2026-11-30T15:42:31.223Z">
+<meta property="article:author" content="lijifeng">
+<meta property="article:tag" content="iOS">
+<meta property="article:tag" content="Swift">
+<meta property="article:tag" content="Objective-C">
+<meta property="article:tag" content="面试">
+<meta name="twitter:card" content="summary">
+
+<link rel="canonical" href="https://lijifeng168.com/2026/11/30/iOS-%E9%9D%A2%E8%AF%95Objective-C-%E5%92%8C-Swift-%E7%9A%84%E5%8C%BA%E5%88%AB%E4%B8%80%E7%AF%87%E8%AE%B2%E9%80%8F/">
+
+
+<script id="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : false,
+    isPost : true,
+    lang   : 'zh-CN'
+  };
+</script>
+
+  <title>iOS 面试：Objective-C 和 Swift 的区别，一篇讲透（附 9 道高频追问和混编踩坑实录） | 个人技术生活分享</title>
+  
+
+
+
+
+
+
+  <noscript>
+  <style>
+  .use-motion .brand,
+  .use-motion .menu-item,
+  .sidebar-inner,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line-before i { left: initial; }
+  .use-motion .logo-line-after i { right: initial; }
+  </style>
+</noscript>
+
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="container use-motion">
+    <div class="headband"></div>
+
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏">
+      <span class="toggle-line toggle-line-first"></span>
+      <span class="toggle-line toggle-line-middle"></span>
+      <span class="toggle-line toggle-line-last"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <span class="logo-line-before"><i></i></span>
+      <h1 class="site-title">个人技术生活分享</h1>
+      <span class="logo-line-after"><i></i></span>
+    </a>
+      <p class="site-subtitle" itemprop="description">文明其精神，野蛮其体魄</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+    </div>
+  </div>
+</div>
+
+
+
+
+<nav class="site-nav">
+  <ul id="menu" class="main-menu menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a>
+
+  </li>
+        <li class="menu-item menu-item-about">
+
+    <a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a>
+
+  </li>
+  </ul>
+</nav>
+
+
+
+
+</div>
+    </header>
+
+    
+  <div class="back-to-top">
+    <i class="fa fa-arrow-up"></i>
+    <span>0%</span>
+  </div>
+
+
+    <main class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+
+          <div class="content post posts-expand">
+            
+
+    
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://lijifeng168.com/2026/11/30/iOS-%E9%9D%A2%E8%AF%95Objective-C-%E5%92%8C-Swift-%E7%9A%84%E5%8C%BA%E5%88%AB%E4%B8%80%E7%AF%87%E8%AE%B2%E9%80%8F/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="https://blog-1311875715.cos.ap-beijing.myqcloud.com/blog/avatar.jpg">
+      <meta itemprop="name" content="lijifeng">
+      <meta itemprop="description" content="个人博客">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="个人技术生活分享">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          iOS 面试：Objective-C 和 Swift 的区别，一篇讲透（附 9 道高频追问和混编踩坑实录）
+        </h1>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-calendar"></i>
+              </span>
+              <span class="post-meta-item-text">发表于</span>
+
+              <time title="创建时间：2026-11-30 23:42:31" itemprop="dateCreated datePublished" datetime="2026-11-30T23:42:31+08:00">2026-11-30</time>
+            </span>
+
+          
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        <h1 id="iOS-面试：Objective-C-和-Swift-的区别，一篇讲透（附-9-道高频追问和混编踩坑实录）"><a href="#iOS-面试：Objective-C-和-Swift-的区别，一篇讲透（附-9-道高频追问和混编踩坑实录）" class="headerlink" title="iOS 面试：Objective-C 和 Swift 的区别，一篇讲透（附 9 道高频追问和混编踩坑实录）"></a>iOS 面试：Objective-C 和 Swift 的区别，一篇讲透（附 9 道高频追问和混编踩坑实录）</h1><blockquote>
+<p>「OC 和 Swift 有什么区别」几乎是 iOS 面试的必考题。它看起来像送分题，但面试官会顺着你的回答一路追问到方法派发、内存布局和 Runtime。本文先给出一套能直接开口的回答框架，再整理 9 道高频追问的参考答案，最后分享 4 个混编项目里真实常见的坑。</p>
+</blockquote>
+<span id="more"></span>
+
+<hr>
+<h2 id="一、先说结论：一句开场白"><a href="#一、先说结论：一句开场白" class="headerlink" title="一、先说结论：一句开场白"></a>一、先说结论：一句开场白</h2><blockquote>
+<p>OC 是 C 的超集，靠 Runtime 的<strong>消息发送</strong>实现动态性，灵活但不太安全。Swift 是<strong>静态强类型</strong>语言，类型安全，<strong>值类型优先</strong>，鼓励面向协议编程。它默认用静态派发和 vtable 派发，所以性能更好，代价是动态性弱一些。</p>
+</blockquote>
+<p>说完这句，再按下面 10 个点展开。为了方便记忆，我把它们压缩成一句口诀：</p>
+<p><strong>安值派动存，协枚并能混</strong></p>
+<table>
+<thead>
+<tr>
+<th>口诀</th>
+<th>区别点</th>
+<th>一句话</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>安</td>
+<td>类型安全</td>
+<td>OC 弱类型，给 nil 发消息静默返回；Swift 强类型，用 Optional 在编译期强制处理空值</td>
+</tr>
+<tr>
+<td>值</td>
+<td>值类型</td>
+<td>Swift 的 struct、enum、String、Array 都是值类型，靠写时复制兼顾安全和性能</td>
+</tr>
+<tr>
+<td>派</td>
+<td>方法派发</td>
+<td>OC 全走 <code>objc_msgSend</code>；Swift 有静态派发、vtable、witness table</td>
+</tr>
+<tr>
+<td>动</td>
+<td>动态性</td>
+<td>OC Runtime 能 Swizzle、KVO、关联对象；纯 Swift 只有 Mirror 只读反射</td>
+</tr>
+<tr>
+<td>存</td>
+<td>内存管理</td>
+<td>都是 ARC；Swift 多了 <code>unowned</code>，闭包用捕获列表打破循环引用</td>
+</tr>
+<tr>
+<td>协</td>
+<td>协议</td>
+<td>OC 协议只能声明；Swift 协议有默认实现和关联类型</td>
+</tr>
+<tr>
+<td>枚</td>
+<td>枚举与语法</td>
+<td>Swift 枚举可带关联值；错误处理用 <code>throws</code>；以模块为命名空间</td>
+</tr>
+<tr>
+<td>并</td>
+<td>并发</td>
+<td>OC 靠 GCD 和锁；Swift 有 async/await、actor，Swift 6 编译期检查数据竞争</td>
+</tr>
+<tr>
+<td>能</td>
+<td>性能与 ABI</td>
+<td>Swift 能内联和泛型特化；Swift 5 实现 ABI 稳定</td>
+</tr>
+<tr>
+<td>混</td>
+<td>混编</td>
+<td>OC 调 Swift 用 <code>-Swift.h</code>，Swift 调 OC 用 Bridging Header</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="二、10-个区别点详解"><a href="#二、10-个区别点详解" class="headerlink" title="二、10 个区别点详解"></a>二、10 个区别点详解</h2><h3 id="1-类型系统与空值"><a href="#1-类型系统与空值" class="headerlink" title="1. 类型系统与空值"></a>1. 类型系统与空值</h3><table>
+<thead>
+<tr>
+<th></th>
+<th>OC</th>
+<th>Swift</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>类型检查</td>
+<td>弱，<code>id</code> 能指向任何对象</td>
+<td>强类型 + 类型推断，编译期严格检查</td>
+</tr>
+<tr>
+<td>空值</td>
+<td>给 nil 发消息不崩，返回 0/nil</td>
+<td>Optional（<code>?</code>、<code>!</code>、<code>if let</code>、<code>guard let</code>）</td>
+</tr>
+<tr>
+<td>集合</td>
+<td>NSArray 只放对象，泛型只是提示</td>
+<td>真泛型，<code>[Int]</code> 直接放值类型</td>
+</tr>
+<tr>
+<td>整数溢出</td>
+<td>不检查</td>
+<td>默认 trap，<code>&amp;+</code> 允许溢出</td>
+</tr>
+</tbody></table>
+<p>Optional 的本质是一个枚举：<code>enum Optional&lt;Wrapped&gt; &#123; case none, some(Wrapped) &#125;</code>。</p>
+<h3 id="2-值类型和引用类型"><a href="#2-值类型和引用类型" class="headerlink" title="2. 值类型和引用类型"></a>2. 值类型和引用类型</h3><ul>
+<li>OC 几乎全是对象（引用类型），值类型只有 C 的 struct 和基本类型。</li>
+<li>Swift 的 <code>struct</code>、<code>enum</code>、<code>tuple</code> 是值类型，标准库的 String、Array、Dictionary 也是 struct。</li>
+<li>标准库集合有 <strong>Copy-on-Write（写时复制）</strong>：赋值时只共享底层存储，写入前判断引用是否唯一，不唯一才真正拷贝。</li>
+<li>值类型更容易保证线程安全，通常在栈上分配，没有引用计数开销。</li>
+</ul>
+<h3 id="3-方法派发"><a href="#3-方法派发" class="headerlink" title="3. 方法派发"></a>3. 方法派发</h3><p><strong>OC</strong>：所有方法调用都是 <code>objc_msgSend</code>。先查方法缓存，再查方法列表，再沿父类链往上找，都找不到就进入消息转发。</p>
+<p><strong>Swift</strong> 有三种派发方式：</p>
+<ol>
+<li><strong>直接派发（静态）</strong>：struct、enum 的方法，<code>final</code>、<code>private</code> 方法，extension 里的方法。编译器可以内联。</li>
+<li><strong>函数表派发</strong>：class 用 vtable，协议用 witness table（PWT）。</li>
+<li><strong>消息派发</strong>：只有标了 <code>@objc dynamic</code> 的成员。</li>
+</ol>
+<h3 id="4-动态性与-Runtime"><a href="#4-动态性与-Runtime" class="headerlink" title="4. 动态性与 Runtime"></a>4. 动态性与 Runtime</h3><p>OC 的 Runtime 支持 Method Swizzling、关联对象、KVO、运行时添加方法和类、<code>performSelector</code>，AOP、埋点、热修复都建立在这些能力上。</p>
+<p>纯 Swift 类型基本没有这些能力，只能用 <code>Mirror</code> 做只读反射。想在 Swift 里用 KVO 或 Swizzle，需要继承 NSObject 并加 <code>@objc dynamic</code>。</p>
+<h3 id="5-内存管理"><a href="#5-内存管理" class="headerlink" title="5. 内存管理"></a>5. 内存管理</h3><ul>
+<li>两者都是 ARC。</li>
+<li>OC 用 <code>weak</code>、<code>assign</code>、<code>__unsafe_unretained</code>；Swift 用 <code>weak</code>（必须是 Optional）和 <code>unowned</code>（对象释放后访问会崩）。</li>
+<li>block 和闭包都会造成循环引用：OC 写 <code>__weak typeof(self) weakSelf</code>，Swift 写 <code>[weak self]</code>。</li>
+<li>底层实现上，Swift 的引用计数存放在对象头里，出现 weak 引用时才创建 side table；OC 用全局的 SideTable 存放弱引用表。</li>
+</ul>
+<h3 id="6-面向协议编程"><a href="#6-面向协议编程" class="headerlink" title="6. 面向协议编程"></a>6. 面向协议编程</h3><p>OC 的协议只能声明方法，主要用来做代理。Swift 的协议可以通过 extension 提供默认实现，支持 <code>associatedtype</code> 和 <code>where</code> 约束，class、struct、enum 都能遵守，很多原本靠继承实现的复用可以改用组合。</p>
+<h3 id="7-枚举、错误处理与语法"><a href="#7-枚举、错误处理与语法" class="headerlink" title="7. 枚举、错误处理与语法"></a>7. 枚举、错误处理与语法</h3><ul>
+<li><strong>枚举</strong>：OC 的枚举就是整数；Swift 枚举可以带关联值、方法、遵守协议，<code>switch</code> 要求穷尽。</li>
+<li><strong>错误处理</strong>：OC 用 <code>NSError **</code> 传出参数；Swift 用 <code>throws</code>、<code>do-catch</code>、<code>Result</code>，Swift 6 支持 typed throws。</li>
+<li><strong>工程</strong>：Swift 没有 .h/.m 分离，以模块为命名空间；OC 只能靠类名前缀避免冲突。</li>
+<li><strong>语法</strong>：<code>guard</code>、<code>defer</code>、属性观察器、Property Wrapper、Result Builder（SwiftUI 的基础）。</li>
+</ul>
+<h3 id="8-并发"><a href="#8-并发" class="headerlink" title="8. 并发"></a>8. 并发</h3><p>OC 依赖 GCD、NSOperation 和各种锁。Swift 提供 async/await、Task、<code>actor</code>、<code>@MainActor</code>、<code>Sendable</code>。在 Swift 6 语言模式下，跨并发域传递非 Sendable 的值会直接编译报错。</p>
+<h3 id="9-性能与-ABI"><a href="#9-性能与-ABI" class="headerlink" title="9. 性能与 ABI"></a>9. 性能与 ABI</h3><ul>
+<li>静态派发、内联、泛型特化、值类型栈分配，让 Swift 理论上比 OC 更快。但大量桥接 OC 类型、滥用 <code>any</code> 都会拖慢性能。</li>
+<li><strong>Swift 5 实现 ABI 稳定</strong>，iOS 12.2 起系统内置 Swift 运行时，App 不再需要打包标准库。Swift 5.1 实现模块稳定。</li>
+<li>Swift 的编译速度普遍比 OC 慢，类型推断复杂时尤其明显。</li>
+</ul>
+<h3 id="10-混编方式"><a href="#10-混编方式" class="headerlink" title="10. 混编方式"></a>10. 混编方式</h3><ul>
+<li>OC 调 Swift：<code>#import &quot;ProductName-Swift.h&quot;</code>，被调用的类需继承 NSObject 或用 <code>@objc</code> 暴露。</li>
+<li>Swift 调 OC：通过 Bridging Header 或 module map。</li>
+<li>给 OC 接口加上 <code>NS_SWIFT_NAME</code>、<code>nullable</code>/<code>nonnull</code> 和轻量泛型，Swift 侧会好用很多。</li>
+</ul>
+<hr>
+<h2 id="三、9-道高频追问"><a href="#三、9-道高频追问" class="headerlink" title="三、9 道高频追问"></a>三、9 道高频追问</h2><h3 id="追问-1：struct-和-class-怎么选？分别分配在哪里？"><a href="#追问-1：struct-和-class-怎么选？分别分配在哪里？" class="headerlink" title="追问 1：struct 和 class 怎么选？分别分配在哪里？"></a>追问 1：struct 和 class 怎么选？分别分配在哪里？</h3><p><strong>默认用 struct。需要身份（identity）、继承、共享可变状态或要和 OC 交互时，才用 class。</strong></p>
+<table>
+<thead>
+<tr>
+<th>用 struct</th>
+<th>用 class</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>数据模型、配置、DTO</td>
+<td>需要用 <code>===</code> 判断是否同一对象</td>
+</tr>
+<tr>
+<td>希望赋值即拷贝、互不影响</td>
+<td>多处共享同一份可变状态</td>
+</tr>
+<tr>
+<td>多线程下想少操心</td>
+<td>需要继承，或与 OC 混编</td>
+</tr>
+<tr>
+<td>不需要 deinit</td>
+<td>需要 deinit 释放资源</td>
+</tr>
+</tbody></table>
+<p>class 实例一定在堆上，栈上只存引用。struct 通常在栈上或内联在外层对象中，但以下情况会上堆：</p>
+<ul>
+<li>被逃逸闭包捕获；</li>
+<li>作为 class 的属性；</li>
+<li>装进 <code>any Protocol</code> 且体积超过 3 个字长；</li>
+<li>包含引用类型成员时，本体可能还在栈上，但成员指向堆，拷贝时要逐个 retain。所以成员多、引用类型多的 struct，拷贝开销不一定比 class 小。</li>
+</ul>
+<h3 id="追问-2：Copy-on-Write-怎么实现？自定义类型怎么支持？"><a href="#追问-2：Copy-on-Write-怎么实现？自定义类型怎么支持？" class="headerlink" title="追问 2：Copy-on-Write 怎么实现？自定义类型怎么支持？"></a>追问 2：Copy-on-Write 怎么实现？自定义类型怎么支持？</h3><p>值类型内部持有一个 class 存储，赋值时只共享引用，写入前用 <code>isKnownUniquelyReferenced</code> 判断，不唯一才拷贝。<strong>注意：自己写的 struct 默认没有 COW。</strong></p>
+<figure class="highlight swift"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">final</span> <span class="keyword">class</span> <span class="title class_">Storage</span> &#123;</span><br><span class="line">    <span class="keyword">var</span> data: [<span class="type">Int</span>]</span><br><span class="line">    <span class="keyword">init</span>(<span class="params">data</span>: [<span class="type">Int</span>]) &#123; <span class="keyword">self</span>.data <span class="operator">=</span> data &#125;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="keyword">struct</span> <span class="title class_">MyValue</span> &#123;</span><br><span class="line">    <span class="keyword">private</span> <span class="keyword">var</span> storage <span class="operator">=</span> <span class="type">Storage</span>(data: [])</span><br><span class="line"></span><br><span class="line">    <span class="keyword">var</span> data: [<span class="type">Int</span>] &#123;</span><br><span class="line">        <span class="keyword">get</span> &#123; storage.data &#125;</span><br><span class="line">        <span class="keyword">set</span> &#123;</span><br><span class="line">            <span class="keyword">if</span> <span class="operator">!</span><span class="built_in">isKnownUniquelyReferenced</span>(<span class="operator">&amp;</span>storage) &#123;</span><br><span class="line">                storage <span class="operator">=</span> <span class="type">Storage</span>(data: newValue)   <span class="comment">// 不唯一：拷贝一份新的</span></span><br><span class="line">            &#125; <span class="keyword">else</span> &#123;</span><br><span class="line">                storage.data <span class="operator">=</span> newValue             <span class="comment">// 唯一：原地修改</span></span><br><span class="line">            &#125;</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<ul>
+<li><code>isKnownUniquelyReferenced</code> 只能用于 Swift 原生类，参数必须是 <code>inout</code>。</li>
+<li>COW 本身不是线程安全的，多线程写同一个变量仍需加锁。</li>
+</ul>
+<h3 id="追问-3：-objc-和-dynamic-有什么区别？"><a href="#追问-3：-objc-和-dynamic-有什么区别？" class="headerlink" title="追问 3：@objc 和 dynamic 有什么区别？"></a>追问 3：<code>@objc</code> 和 <code>dynamic</code> 有什么区别？</h3><p><strong><code>@objc</code> 负责暴露给 OC Runtime，<code>dynamic</code> 负责强制走消息派发。</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>@objc</code></th>
+<th><code>@objc dynamic</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>OC 能否调用</td>
+<td>能</td>
+<td>能</td>
+</tr>
+<tr>
+<td>Swift 内部调用</td>
+<td>仍可能走 vtable 甚至内联</td>
+<td>一定走 <code>objc_msgSend</code></td>
+</tr>
+<tr>
+<td>Swizzle / KVO</td>
+<td>不可靠</td>
+<td>可以</td>
+</tr>
+</tbody></table>
+<p>Swift 4 起 <code>dynamic</code> 不再自动推断出 <code>@objc</code>，所以通常两个一起写。<code>@objcMembers</code> 会给整个类的成员加 <code>@objc</code>，但不会加 <code>dynamic</code>。</p>
+<h3 id="追问-4：协议-extension-默认实现的派发问题"><a href="#追问-4：协议-extension-默认实现的派发问题" class="headerlink" title="追问 4：协议 extension 默认实现的派发问题"></a>追问 4：协议 extension 默认实现的派发问题</h3><figure class="highlight swift"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">protocol</span> <span class="title class_">P</span> &#123; <span class="keyword">func</span> <span class="title function_">a</span>() &#125;</span><br><span class="line"><span class="keyword">extension</span> <span class="title class_">P</span> &#123;</span><br><span class="line">    <span class="keyword">func</span> <span class="title function_">a</span>() &#123; <span class="built_in">print</span>(<span class="string">&quot;P.a&quot;</span>) &#125;</span><br><span class="line">    <span class="keyword">func</span> <span class="title function_">b</span>() &#123; <span class="built_in">print</span>(<span class="string">&quot;P.b&quot;</span>) &#125;   <span class="comment">// 协议里没有声明</span></span><br><span class="line">&#125;</span><br><span class="line"><span class="keyword">struct</span> <span class="title class_">S</span>: <span class="title class_">P</span> &#123;</span><br><span class="line">    <span class="keyword">func</span> <span class="title function_">a</span>() &#123; <span class="built_in">print</span>(<span class="string">&quot;S.a&quot;</span>) &#125;</span><br><span class="line">    <span class="keyword">func</span> <span class="title function_">b</span>() &#123; <span class="built_in">print</span>(<span class="string">&quot;S.b&quot;</span>) &#125;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="keyword">let</span> x: <span class="type">P</span> <span class="operator">=</span> <span class="type">S</span>()</span><br><span class="line">x.a()   <span class="comment">// S.a</span></span><br><span class="line">x.b()   <span class="comment">// P.b   ← 坑在这里</span></span><br><span class="line"><span class="keyword">let</span> y <span class="operator">=</span> <span class="type">S</span>()</span><br><span class="line">y.b()   <span class="comment">// S.b</span></span><br></pre></td></tr></table></figure>
+
+<p><code>a()</code> 是协议要求，进入 witness table，按<strong>运行时的实际类型</strong>派发。<code>b()</code> 只在 extension 里定义，是静态派发，按变量的<strong>声明类型</strong>决定调用谁。</p>
+<p>还有一个类继承版本的坑：</p>
+<figure class="highlight swift"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">Base</span>: <span class="title class_">P</span> &#123; &#125;               <span class="comment">// 没实现 a()，用的是默认实现</span></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">Sub</span>: <span class="title class_">Base</span> &#123;</span><br><span class="line">    <span class="keyword">func</span> <span class="title function_">a</span>() &#123; <span class="built_in">print</span>(<span class="string">&quot;Sub.a&quot;</span>) &#125;</span><br><span class="line">&#125;</span><br><span class="line"><span class="keyword">let</span> z: <span class="type">P</span> <span class="operator">=</span> <span class="type">Sub</span>()</span><br><span class="line">z.a()   <span class="comment">// P.a</span></span><br></pre></td></tr></table></figure>
+
+<p><code>Base</code> 遵守 P 时，witness table 里登记的是默认实现，<code>Sub</code> 的 <code>a()</code> 不在表里。解决办法是在 <code>Base</code> 里显式实现 <code>a()</code>，<code>Sub</code> 再 <code>override</code>。</p>
+<h3 id="追问-5：weak-和-unowned-怎么选？"><a href="#追问-5：weak-和-unowned-怎么选？" class="headerlink" title="追问 5：weak 和 unowned 怎么选？"></a>追问 5：<code>weak</code> 和 <code>unowned</code> 怎么选？</h3><p><strong>对方可能先于自己释放，就用 <code>weak</code>；能确定对方生命周期不短于自己，才用 <code>unowned</code>。拿不准就用 <code>weak</code>。</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>weak</th>
+<th>unowned</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>类型</td>
+<td>必须是 Optional 的 <code>var</code></td>
+<td>可以非 Optional、可以 <code>let</code></td>
+</tr>
+<tr>
+<td>对象释放后</td>
+<td>自动变为 nil</td>
+<td>访问即 crash</td>
+</tr>
+<tr>
+<td>开销</td>
+<td>首次 weak 引用时创建 side table</td>
+<td>对象头里一个计数，更轻</td>
+</tr>
+<tr>
+<td>典型场景</td>
+<td>delegate、异步回调</td>
+<td>生命周期绑定的关系，如 <code>lazy</code> 闭包中引用 self</td>
+</tr>
+</tbody></table>
+<p>底层细节：强引用计数归零时执行 deinit，但只要 unowned 计数没归零，对象内存就不会回收，再访问时 Runtime 会检测到并 trap。weak 指向的是 side table，对象释放后 side table 仍在，所以能安全读到 nil。<code>unowned(unsafe)</code> 不做检查，等同于 OC 的 <code>__unsafe_unretained</code>。</p>
+<h3 id="追问-6：OC-的消息转发流程？Swift-里能用吗？"><a href="#追问-6：OC-的消息转发流程？Swift-里能用吗？" class="headerlink" title="追问 6：OC 的消息转发流程？Swift 里能用吗？"></a>追问 6：OC 的消息转发流程？Swift 里能用吗？</h3><ol>
+<li><code>objc_msgSend(receiver, sel)</code>，通过 isa 找到类；</li>
+<li>查方法缓存 <code>cache_t</code>；</li>
+<li>查方法列表，沿父类链逐级查找；</li>
+<li><strong>动态方法解析</strong>：<code>+resolveInstanceMethod:</code>，可以用 <code>class_addMethod</code> 补上实现；</li>
+<li><strong>快速转发</strong>：<code>-forwardingTargetForSelector:</code>，换一个对象接收消息；</li>
+<li><strong>完整转发</strong>：<code>-methodSignatureForSelector:</code> 返回签名，再调用 <code>-forwardInvocation:</code>；</li>
+<li>仍未处理：<code>-doesNotRecognizeSelector:</code>，抛出 unrecognized selector 并崩溃。</li>
+</ol>
+<p>常见用途：防 unrecognized selector 崩溃、多播代理、用 <code>NSProxy</code> 做弱引用代理解决 NSTimer 的循环引用。</p>
+<p>在 Swift 中，纯 Swift 类调用不存在的方法会直接编译报错。NSObject 子类可以重写 <code>resolveInstanceMethod</code> 和 <code>forwardingTarget(for:)</code>，但 NSInvocation 在 Swift 中不可用，无法实现第 6 步。</p>
+<h3 id="追问-7：逃逸闭包和非逃逸闭包有什么区别？"><a href="#追问-7：逃逸闭包和非逃逸闭包有什么区别？" class="headerlink" title="追问 7：逃逸闭包和非逃逸闭包有什么区别？"></a>追问 7：逃逸闭包和非逃逸闭包有什么区别？</h3><p>函数返回后仍可能被调用的闭包需要标 <code>@escaping</code>；Swift 3 起闭包参数默认非逃逸。</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>非逃逸</th>
+<th><code>@escaping</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>生命周期</td>
+<td>函数返回前执行完</td>
+<td>可能在函数返回后执行</td>
+</tr>
+<tr>
+<td>内存</td>
+<td>上下文可放在栈上，不 retain</td>
+<td>上下文拷到堆上，捕获的引用会被 retain</td>
+</tr>
+<tr>
+<td>self</td>
+<td>可省略 <code>self.</code></td>
+<td>必须显式写 self</td>
+</tr>
+<tr>
+<td>例子</td>
+<td><code>map</code>、<code>filter</code></td>
+<td>网络回调、<code>DispatchQueue.async</code></td>
+</tr>
+</tbody></table>
+<p>注意：可选类型的闭包参数 <code>(() -&gt; Void)?</code> 是隐式逃逸的，因为它被包在 Optional 枚举里。</p>
+<h3 id="追问-8：some-和-any-有什么区别？"><a href="#追问-8：some-和-any-有什么区别？" class="headerlink" title="追问 8：some 和 any 有什么区别？"></a>追问 8：<code>some</code> 和 <code>any</code> 有什么区别？</h3><p><strong><code>some</code> 是不透明类型，具体类型在编译期固定，只是对调用方隐藏；<code>any</code> 是存在类型，像一个能装任意遵守者的盒子。</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>some P</code></th>
+<th><code>any P</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>具体类型</td>
+<td>编译期确定且唯一</td>
+<td>运行时确定，可以变</td>
+</tr>
+<tr>
+<td>派发</td>
+<td>可静态派发、泛型特化</td>
+<td>通过 witness table 动态派发</td>
+</tr>
+<tr>
+<td>内存</td>
+<td>直接存储具体类型</td>
+<td>existential container：3 字长缓冲区 + 元数据 + PWT，放不下时上堆</td>
+</tr>
+</tbody></table>
+<figure class="highlight swift"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">func</span> <span class="title function_">makeView</span>() -&gt; <span class="keyword">some</span> <span class="type">View</span> &#123; <span class="type">Text</span>(<span class="string">&quot;hi&quot;</span>) &#125;      <span class="comment">// SwiftUI 的 body</span></span><br><span class="line"><span class="keyword">var</span> shapes: [any <span class="type">Shape</span>] <span class="operator">=</span> [<span class="type">Circle</span>(), <span class="type">Square</span>()]   <span class="comment">// 异构集合只能用 any</span></span><br><span class="line"><span class="keyword">func</span> <span class="title function_">draw</span>(<span class="keyword">_</span> <span class="params">s</span>: <span class="keyword">some</span> <span class="type">Shape</span>) &#123; &#125;                   <span class="comment">// Swift 5.7 起等价于 &lt;T: Shape&gt;</span></span><br></pre></td></tr></table></figure>
+
+<p>建议优先使用 <code>some</code> 或泛型，确实需要异构集合时再用 <code>any</code>。</p>
+<h3 id="追问-9：混编项目里遇到过哪些坑？"><a href="#追问-9：混编项目里遇到过哪些坑？" class="headerlink" title="追问 9：混编项目里遇到过哪些坑？"></a>追问 9：混编项目里遇到过哪些坑？</h3><p>这道题最好讲亲身经历。常见的坑有：头文件循环引用、Swift 类型在 OC 中不可见、nullability 缺失导致崩溃、字符串反射找不到 Swift 类、KVO 和 Swizzle 不生效、OC 枚举需要 <code>@unknown default</code>、String 与 NSString 桥接开销、CocoaPods 模块化配置、Bridging Header 过大拖慢编译。</p>
+<p>下一节挑 4 个最典型的展开讲。</p>
+<hr>
+<h2 id="四、混编踩坑实录"><a href="#四、混编踩坑实录" class="headerlink" title="四、混编踩坑实录"></a>四、混编踩坑实录</h2><h3 id="坑-1：nullability-没标注，Swift-侧线上崩溃"><a href="#坑-1：nullability-没标注，Swift-侧线上崩溃" class="headerlink" title="坑 1：nullability 没标注，Swift 侧线上崩溃"></a>坑 1：nullability 没标注，Swift 侧线上崩溃</h3><p><strong>现象</strong>：新写的 Swift 页面上线后出现崩溃，日志是 <code>Unexpectedly found nil while implicitly unwrapping an Optional value</code>。</p>
+<figure class="highlight objc"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// OC 老代码，没有 nullability 标注</span></span><br><span class="line"><span class="class"><span class="keyword">@interface</span> <span class="title">UserInfo</span> : <span class="title">NSObject</span></span></span><br><span class="line"><span class="keyword">@property</span> (<span class="keyword">nonatomic</span>, <span class="keyword">copy</span>) <span class="built_in">NSString</span> *nickName;   <span class="comment">// 部分老账号为 nil</span></span><br><span class="line"><span class="keyword">@end</span></span><br></pre></td></tr></table></figure>
+
+<figure class="highlight swift"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// Swift 侧看到的类型是 String!</span></span><br><span class="line"><span class="keyword">let</span> title: <span class="type">String</span> <span class="operator">=</span> user.nickName      <span class="comment">// nickName 为 nil 时崩溃</span></span><br></pre></td></tr></table></figure>
+
+<p><strong>原因</strong>：未标注 nullability 的 OC 接口会被导入成隐式解包的 <code>String!</code>，编译器不报错，写的人也容易默认它不为空。而 OC 给 nil 发消息不会崩，所以问题在老代码里一直没有暴露。</p>
+<p><strong>解决</strong>：先用 <code>user.nickName ?? &quot;&quot;</code> 止血；再在 OC 头文件加上 <code>NS_ASSUME_NONNULL_BEGIN/END</code>，把可能为空的字段标成 <code>nullable</code>，让 Swift 看到的是 <code>String?</code>。</p>
+<p><strong>预防</strong>：OC 新增或修改的头文件必须包在 <code>NS_ASSUME_NONNULL</code> 中，并开启 <code>-Wnullability-completeness</code> 警告。</p>
+<h3 id="坑-2：路由用字符串反射找不到-Swift-类"><a href="#坑-2：路由用字符串反射找不到-Swift-类" class="headerlink" title="坑 2：路由用字符串反射找不到 Swift 类"></a>坑 2：路由用字符串反射找不到 Swift 类</h3><p><strong>现象</strong>：项目路由是配置驱动的，通过 <code>NSClassFromString(@&quot;OrderDetailViewController&quot;)</code> 创建页面。页面用 Swift 重写后，反射返回 nil，点击没有反应。</p>
+<p><strong>排查</strong>：打印 <code>NSStringFromClass(OrderDetailViewController.self)</code>，得到 <code>OrderModule.OrderDetailViewController</code>。</p>
+<p><strong>原因</strong>：Swift 类在 Runtime 中的名字带有模块名前缀。同理，模块拆分或 target 改名后，用 <code>NSKeyedArchiver</code> 归档过的旧数据也会解档失败。</p>
+<p><strong>解决</strong>：</p>
+<figure class="highlight swift"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">@objc(OrderDetailViewController)</span>          <span class="comment">// 固定 OC Runtime 中的类名</span></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">OrderDetailViewController</span>: <span class="title class_">UIViewController</span> &#123; &#125;</span><br></pre></td></tr></table></figure>
+
+<p>旧归档数据用 <code>NSKeyedUnarchiver.setClass(_:forClassName:)</code> 做映射兼容。</p>
+<p><strong>预防</strong>：会被字符串反射、路由或归档用到的 Swift 类，一律加 <code>@objc(固定名)</code>。</p>
+<h3 id="坑-3：KVO-监听-Swift-属性没有回调"><a href="#坑-3：KVO-监听-Swift-属性没有回调" class="headerlink" title="坑 3：KVO 监听 Swift 属性没有回调"></a>坑 3：KVO 监听 Swift 属性没有回调</h3><p><strong>现象</strong>：OC 的下载页面用 KVO 监听进度，数据模型迁移到 Swift 后进度条不动了，没有报错也没有崩溃。</p>
+<figure class="highlight swift"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">DownloadTask</span>: <span class="title class_">NSObject</span> &#123;</span><br><span class="line">    <span class="keyword">@objc</span> <span class="keyword">var</span> progress: <span class="type">Double</span> <span class="operator">=</span> <span class="number">0</span>      <span class="comment">// 只加了 @objc</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><strong>原因</strong>：<code>@objc</code> 只是暴露属性，Swift 内部赋值时直接写内存，不经过 setter 的消息发送。而 KVO 依赖 Runtime 动态生成子类并重写 setter，赋值没走 setter，自然收不到通知。</p>
+<p><strong>解决</strong>：改为 <code>@objc dynamic var progress: Double = 0</code>。</p>
+<p>同样的原因也会导致 Method Swizzling 失效：从 Swift 侧调用被交换的方法时，不经过 Runtime，交换不生效。</p>
+<h3 id="坑-4：头文件循环引用导致编译失败"><a href="#坑-4：头文件循环引用导致编译失败" class="headerlink" title="坑 4：头文件循环引用导致编译失败"></a>坑 4：头文件循环引用导致编译失败</h3><p><strong>现象</strong>：OC 的 <code>OrderManager</code> 需要一个参数类型为 Swift 类 <code>OrderModel</code> 的方法，于是在 <code>.h</code> 里 <code>#import &quot;App-Swift.h&quot;</code>，结果整个工程编译报错，错误还出现在不相关的文件里。</p>
+<p><strong>原因</strong>：<code>OrderManager.h</code> 在 Bridging Header 中，Swift 编译时要先读它；而它又依赖 <code>App-Swift.h</code>，后者要等 Swift 编译完才生成，形成循环依赖。</p>
+<p><strong>解决</strong>：</p>
+<figure class="highlight objc"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// OrderManager.h：只做前向声明</span></span><br><span class="line"><span class="class"><span class="keyword">@class</span> <span class="title">OrderModel</span>;</span></span><br><span class="line">- (<span class="type">void</span>)submit:(OrderModel *)order;</span><br><span class="line"></span><br><span class="line"><span class="comment">// OrderManager.m：在这里才 import</span></span><br><span class="line"><span class="meta">#import <span class="string">&quot;App-Swift.h&quot;</span></span></span><br></pre></td></tr></table></figure>
+
+<p><strong>预防</strong>：约定 <code>-Swift.h</code> 只能在 <code>.m</code> 中 import，Bridging Header 只放 Swift 真正需要的头文件，同时也能加快编译。</p>
+<hr>
+<h2 id="五、面试时怎么讲"><a href="#五、面试时怎么讲" class="headerlink" title="五、面试时怎么讲"></a>五、面试时怎么讲</h2><ol>
+<li><strong>先给结论再展开</strong>：开场白加口诀，让面试官知道你的回答有结构。</li>
+<li><strong>每个点先说一句话</strong>：细节留给追问，不要一口气把所有内容倒出来。</li>
+<li><strong>主动引向自己擅长的方向</strong>：比如讲到方法派发时提一句“协议 extension 有个派发的坑”，往往就能把面试官引到你准备过的题目上。</li>
+<li><strong>混编的坑一定讲亲身经历</strong>：按“现象 → 排查 → 原因 → 解决 → 预防”讲，排查细节最能证明你真的遇到过，结尾落到团队规范上会更加分。</li>
+</ol>
+<p>祝面试顺利。</p>
+
+    </div>
+
+    
+    
+    
+
+      <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/iOS/" rel="tag"># iOS</a>
+              <a href="/tags/Swift/" rel="tag"># Swift</a>
+              <a href="/tags/Objective-C/" rel="tag"># Objective-C</a>
+              <a href="/tags/%E9%9D%A2%E8%AF%95/" rel="tag"># 面试</a>
+          </div>
+
+        
+
+
+        
+    <div class="post-nav">
+      <div class="post-nav-item">
+    <a href="/2026/11/19/iOS-WebView-%E5%B0%81%E8%A3%85%E5%AE%9E%E6%88%98Hybrid-%E5%AE%B9%E5%99%A8JSBridge-%E4%B8%8E%E6%A8%A1%E5%9D%97%E5%8C%96%E4%BA%A4%E4%BA%92%E8%AE%BE%E8%AE%A1/" rel="prev" title="iOS WebView 封装实战：Hybrid 容器、JSBridge 与模块化交互设计">
+      <i class="fa fa-chevron-left"></i> iOS WebView 封装实战：Hybrid 容器、JSBridge 与模块化交互设计
+    </a></div>
+      <div class="post-nav-item"></div>
+    </div>
+      </footer>
+    
+  </article>
+  
+  
+  
+
+
+
+          </div>
+          
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      let activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      let commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+        </div>
+          
+  
+  <div class="toggle sidebar-toggle">
+    <span class="toggle-line toggle-line-first"></span>
+    <span class="toggle-line toggle-line-middle"></span>
+    <span class="toggle-line toggle-line-last"></span>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+
+      <ul class="sidebar-nav motion-element">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <!--noindex-->
+      <div class="post-toc-wrap sidebar-panel">
+          <div class="post-toc motion-element"><ol class="nav"><li class="nav-item nav-level-1"><a class="nav-link" href="#iOS-%E9%9D%A2%E8%AF%95%EF%BC%9AObjective-C-%E5%92%8C-Swift-%E7%9A%84%E5%8C%BA%E5%88%AB%EF%BC%8C%E4%B8%80%E7%AF%87%E8%AE%B2%E9%80%8F%EF%BC%88%E9%99%84-9-%E9%81%93%E9%AB%98%E9%A2%91%E8%BF%BD%E9%97%AE%E5%92%8C%E6%B7%B7%E7%BC%96%E8%B8%A9%E5%9D%91%E5%AE%9E%E5%BD%95%EF%BC%89"><span class="nav-number">1.</span> <span class="nav-text">iOS 面试：Objective-C 和 Swift 的区别，一篇讲透（附 9 道高频追问和混编踩坑实录）</span></a><ol class="nav-child"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%80%E3%80%81%E5%85%88%E8%AF%B4%E7%BB%93%E8%AE%BA%EF%BC%9A%E4%B8%80%E5%8F%A5%E5%BC%80%E5%9C%BA%E7%99%BD"><span class="nav-number">1.1.</span> <span class="nav-text">一、先说结论：一句开场白</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%8C%E3%80%8110-%E4%B8%AA%E5%8C%BA%E5%88%AB%E7%82%B9%E8%AF%A6%E8%A7%A3"><span class="nav-number">1.2.</span> <span class="nav-text">二、10 个区别点详解</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#1-%E7%B1%BB%E5%9E%8B%E7%B3%BB%E7%BB%9F%E4%B8%8E%E7%A9%BA%E5%80%BC"><span class="nav-number">1.2.1.</span> <span class="nav-text">1. 类型系统与空值</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-%E5%80%BC%E7%B1%BB%E5%9E%8B%E5%92%8C%E5%BC%95%E7%94%A8%E7%B1%BB%E5%9E%8B"><span class="nav-number">1.2.2.</span> <span class="nav-text">2. 值类型和引用类型</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-%E6%96%B9%E6%B3%95%E6%B4%BE%E5%8F%91"><span class="nav-number">1.2.3.</span> <span class="nav-text">3. 方法派发</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-%E5%8A%A8%E6%80%81%E6%80%A7%E4%B8%8E-Runtime"><span class="nav-number">1.2.4.</span> <span class="nav-text">4. 动态性与 Runtime</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-%E5%86%85%E5%AD%98%E7%AE%A1%E7%90%86"><span class="nav-number">1.2.5.</span> <span class="nav-text">5. 内存管理</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-%E9%9D%A2%E5%90%91%E5%8D%8F%E8%AE%AE%E7%BC%96%E7%A8%8B"><span class="nav-number">1.2.6.</span> <span class="nav-text">6. 面向协议编程</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#7-%E6%9E%9A%E4%B8%BE%E3%80%81%E9%94%99%E8%AF%AF%E5%A4%84%E7%90%86%E4%B8%8E%E8%AF%AD%E6%B3%95"><span class="nav-number">1.2.7.</span> <span class="nav-text">7. 枚举、错误处理与语法</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#8-%E5%B9%B6%E5%8F%91"><span class="nav-number">1.2.8.</span> <span class="nav-text">8. 并发</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#9-%E6%80%A7%E8%83%BD%E4%B8%8E-ABI"><span class="nav-number">1.2.9.</span> <span class="nav-text">9. 性能与 ABI</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#10-%E6%B7%B7%E7%BC%96%E6%96%B9%E5%BC%8F"><span class="nav-number">1.2.10.</span> <span class="nav-text">10. 混编方式</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%89%E3%80%819-%E9%81%93%E9%AB%98%E9%A2%91%E8%BF%BD%E9%97%AE"><span class="nav-number">1.3.</span> <span class="nav-text">三、9 道高频追问</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%BF%BD%E9%97%AE-1%EF%BC%9Astruct-%E5%92%8C-class-%E6%80%8E%E4%B9%88%E9%80%89%EF%BC%9F%E5%88%86%E5%88%AB%E5%88%86%E9%85%8D%E5%9C%A8%E5%93%AA%E9%87%8C%EF%BC%9F"><span class="nav-number">1.3.1.</span> <span class="nav-text">追问 1：struct 和 class 怎么选？分别分配在哪里？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%BF%BD%E9%97%AE-2%EF%BC%9ACopy-on-Write-%E6%80%8E%E4%B9%88%E5%AE%9E%E7%8E%B0%EF%BC%9F%E8%87%AA%E5%AE%9A%E4%B9%89%E7%B1%BB%E5%9E%8B%E6%80%8E%E4%B9%88%E6%94%AF%E6%8C%81%EF%BC%9F"><span class="nav-number">1.3.2.</span> <span class="nav-text">追问 2：Copy-on-Write 怎么实现？自定义类型怎么支持？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%BF%BD%E9%97%AE-3%EF%BC%9A-objc-%E5%92%8C-dynamic-%E6%9C%89%E4%BB%80%E4%B9%88%E5%8C%BA%E5%88%AB%EF%BC%9F"><span class="nav-number">1.3.3.</span> <span class="nav-text">追问 3：@objc 和 dynamic 有什么区别？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%BF%BD%E9%97%AE-4%EF%BC%9A%E5%8D%8F%E8%AE%AE-extension-%E9%BB%98%E8%AE%A4%E5%AE%9E%E7%8E%B0%E7%9A%84%E6%B4%BE%E5%8F%91%E9%97%AE%E9%A2%98"><span class="nav-number">1.3.4.</span> <span class="nav-text">追问 4：协议 extension 默认实现的派发问题</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%BF%BD%E9%97%AE-5%EF%BC%9Aweak-%E5%92%8C-unowned-%E6%80%8E%E4%B9%88%E9%80%89%EF%BC%9F"><span class="nav-number">1.3.5.</span> <span class="nav-text">追问 5：weak 和 unowned 怎么选？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%BF%BD%E9%97%AE-6%EF%BC%9AOC-%E7%9A%84%E6%B6%88%E6%81%AF%E8%BD%AC%E5%8F%91%E6%B5%81%E7%A8%8B%EF%BC%9FSwift-%E9%87%8C%E8%83%BD%E7%94%A8%E5%90%97%EF%BC%9F"><span class="nav-number">1.3.6.</span> <span class="nav-text">追问 6：OC 的消息转发流程？Swift 里能用吗？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%BF%BD%E9%97%AE-7%EF%BC%9A%E9%80%83%E9%80%B8%E9%97%AD%E5%8C%85%E5%92%8C%E9%9D%9E%E9%80%83%E9%80%B8%E9%97%AD%E5%8C%85%E6%9C%89%E4%BB%80%E4%B9%88%E5%8C%BA%E5%88%AB%EF%BC%9F"><span class="nav-number">1.3.7.</span> <span class="nav-text">追问 7：逃逸闭包和非逃逸闭包有什么区别？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%BF%BD%E9%97%AE-8%EF%BC%9Asome-%E5%92%8C-any-%E6%9C%89%E4%BB%80%E4%B9%88%E5%8C%BA%E5%88%AB%EF%BC%9F"><span class="nav-number">1.3.8.</span> <span class="nav-text">追问 8：some 和 any 有什么区别？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%BF%BD%E9%97%AE-9%EF%BC%9A%E6%B7%B7%E7%BC%96%E9%A1%B9%E7%9B%AE%E9%87%8C%E9%81%87%E5%88%B0%E8%BF%87%E5%93%AA%E4%BA%9B%E5%9D%91%EF%BC%9F"><span class="nav-number">1.3.9.</span> <span class="nav-text">追问 9：混编项目里遇到过哪些坑？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%9B%9B%E3%80%81%E6%B7%B7%E7%BC%96%E8%B8%A9%E5%9D%91%E5%AE%9E%E5%BD%95"><span class="nav-number">1.4.</span> <span class="nav-text">四、混编踩坑实录</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%9D%91-1%EF%BC%9Anullability-%E6%B2%A1%E6%A0%87%E6%B3%A8%EF%BC%8CSwift-%E4%BE%A7%E7%BA%BF%E4%B8%8A%E5%B4%A9%E6%BA%83"><span class="nav-number">1.4.1.</span> <span class="nav-text">坑 1：nullability 没标注，Swift 侧线上崩溃</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%9D%91-2%EF%BC%9A%E8%B7%AF%E7%94%B1%E7%94%A8%E5%AD%97%E7%AC%A6%E4%B8%B2%E5%8F%8D%E5%B0%84%E6%89%BE%E4%B8%8D%E5%88%B0-Swift-%E7%B1%BB"><span class="nav-number">1.4.2.</span> <span class="nav-text">坑 2：路由用字符串反射找不到 Swift 类</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%9D%91-3%EF%BC%9AKVO-%E7%9B%91%E5%90%AC-Swift-%E5%B1%9E%E6%80%A7%E6%B2%A1%E6%9C%89%E5%9B%9E%E8%B0%83"><span class="nav-number">1.4.3.</span> <span class="nav-text">坑 3：KVO 监听 Swift 属性没有回调</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%9D%91-4%EF%BC%9A%E5%A4%B4%E6%96%87%E4%BB%B6%E5%BE%AA%E7%8E%AF%E5%BC%95%E7%94%A8%E5%AF%BC%E8%87%B4%E7%BC%96%E8%AF%91%E5%A4%B1%E8%B4%A5"><span class="nav-number">1.4.4.</span> <span class="nav-text">坑 4：头文件循环引用导致编译失败</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BA%94%E3%80%81%E9%9D%A2%E8%AF%95%E6%97%B6%E6%80%8E%E4%B9%88%E8%AE%B2"><span class="nav-number">1.5.</span> <span class="nav-text">五、面试时怎么讲</span></a></li></ol></li></ol></div>
+      </div>
+      <!--/noindex-->
+
+      <div class="site-overview-wrap sidebar-panel">
+        <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="lijifeng"
+      src="https://blog-1311875715.cos.ap-beijing.myqcloud.com/blog/avatar.jpg">
+  <p class="site-author-name" itemprop="name">lijifeng</p>
+  <div class="site-description" itemprop="description">个人博客</div>
+</div>
+<div class="site-state-wrap motion-element">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+          <a href="/archives/">
+        
+          <span class="site-state-item-count">31</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+        <span class="site-state-item-count">1</span>
+        <span class="site-state-item-name">分类</span>
+      </div>
+      <div class="site-state-item site-state-tags">
+            <a href="/tags/">
+        <span class="site-state-item-count">32</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+
+
+  <div class="links-of-blogroll motion-element">
+    <div class="links-of-blogroll-title"><i class="fa fa-link fa-fw"></i>
+      友情链接
+    </div>
+    <ul class="links-of-blogroll-list">
+        <li class="links-of-blogroll-item">
+          <a href="https://carlwe.com/" title="https:&#x2F;&#x2F;carlwe.com&#x2F;" rel="noopener" target="_blank">carlwe</a>
+        </li>
+    </ul>
+  </div>
+
+      </div>
+
+    </div>
+  </aside>
+  <div id="sidebar-dimmer"></div>
+
+
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        
+
+        
+  <div class="beian"><a href="https://beian.miit.gov.cn/" rel="noopener" target="_blank">晋ICP备2022005502号 </a>
+      <img src="https://blog-1311875715.cos.ap-beijing.myqcloud.com/blog/policebeian.png" style="display: inline-block;">
+  </div>
+
+<div class="copyright">
+  
+  &copy; 
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-heart"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">lijifeng</span>
+</div>
+
+        
+
+
+
+
+
+
+
+
+      </div>
+    </footer>
+  </div>
+
+  
+  <script src="/lib/anime.min.js"></script>
+  <script src="/lib/velocity/velocity.min.js"></script>
+  <script src="/lib/velocity/velocity.ui.min.js"></script>
+
+<script src="/js/utils.js"></script>
+
+<script src="/js/motion.js"></script>
+
+
+<script src="/js/schemes/muse.js"></script>
+
+
+<script src="/js/next-boot.js"></script>
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+  
+
+</body>
+</html>
