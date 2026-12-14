@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 5.4.2">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+<link rel="stylesheet" href="/lib/font-awesome/css/all.min.css">
+
+<script id="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"lijifeng168.com","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":false,"show_result":false,"style":null},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":false,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}}};
+  </script>
+
+  <meta name="description" content="这是 iOS 面试知识点系列的第一篇，覆盖 OC 底层（内存管理、Runtime、KVC&#x2F;KVO、Block、RunLoop、多线程）和 Swift 核心（方法派发、class 与 protocol、lazy、Swift Concurrency）两条主线，共 18 个高频考点。 使用方法  每节开头的 一句话回答：面试时先说的结论。 每节末尾的 追问链：面试官常见的追问顺序，按顺序都能答上来就算">
+<meta property="og:type" content="article">
+<meta property="og:title" content="iOS 八股整理 第一篇">
+<meta property="og:url" content="https://lijifeng168.com/2026/12/14/iOS-%E5%85%AB%E8%82%A1%E6%95%B4%E7%90%86-%E7%AC%AC%E4%B8%80%E7%AF%87/index.html">
+<meta property="og:site_name" content="个人技术生活分享">
+<meta property="og:description" content="这是 iOS 面试知识点系列的第一篇，覆盖 OC 底层（内存管理、Runtime、KVC&#x2F;KVO、Block、RunLoop、多线程）和 Swift 核心（方法派发、class 与 protocol、lazy、Swift Concurrency）两条主线，共 18 个高频考点。 使用方法  每节开头的 一句话回答：面试时先说的结论。 每节末尾的 追问链：面试官常见的追问顺序，按顺序都能答上来就算">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-14T04:30:32.000Z">
+<meta property="article:modified_time" content="2026-12-14T04:30:32.566Z">
+<meta property="article:author" content="lijifeng">
+<meta name="twitter:card" content="summary">
+
+<link rel="canonical" href="https://lijifeng168.com/2026/12/14/iOS-%E5%85%AB%E8%82%A1%E6%95%B4%E7%90%86-%E7%AC%AC%E4%B8%80%E7%AF%87/">
+
+
+<script id="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : false,
+    isPost : true,
+    lang   : 'zh-CN'
+  };
+</script>
+
+  <title>iOS 八股整理 第一篇 | 个人技术生活分享</title>
+  
+
+
+
+
+
+
+  <noscript>
+  <style>
+  .use-motion .brand,
+  .use-motion .menu-item,
+  .sidebar-inner,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line-before i { left: initial; }
+  .use-motion .logo-line-after i { right: initial; }
+  </style>
+</noscript>
+
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="container use-motion">
+    <div class="headband"></div>
+
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏">
+      <span class="toggle-line toggle-line-first"></span>
+      <span class="toggle-line toggle-line-middle"></span>
+      <span class="toggle-line toggle-line-last"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <span class="logo-line-before"><i></i></span>
+      <h1 class="site-title">个人技术生活分享</h1>
+      <span class="logo-line-after"><i></i></span>
+    </a>
+      <p class="site-subtitle" itemprop="description">文明其精神，野蛮其体魄</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+    </div>
+  </div>
+</div>
+
+
+
+
+<nav class="site-nav">
+  <ul id="menu" class="main-menu menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a>
+
+  </li>
+        <li class="menu-item menu-item-about">
+
+    <a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a>
+
+  </li>
+  </ul>
+</nav>
+
+
+
+
+</div>
+    </header>
+
+    
+  <div class="back-to-top">
+    <i class="fa fa-arrow-up"></i>
+    <span>0%</span>
+  </div>
+
+
+    <main class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+
+          <div class="content post posts-expand">
+            
+
+    
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://lijifeng168.com/2026/12/14/iOS-%E5%85%AB%E8%82%A1%E6%95%B4%E7%90%86-%E7%AC%AC%E4%B8%80%E7%AF%87/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="https://blog-1311875715.cos.ap-beijing.myqcloud.com/blog/avatar.jpg">
+      <meta itemprop="name" content="lijifeng">
+      <meta itemprop="description" content="个人博客">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="个人技术生活分享">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          iOS 八股整理 第一篇
+        </h1>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="far fa-calendar"></i>
+              </span>
+              <span class="post-meta-item-text">发表于</span>
+
+              <time title="创建时间：2026-12-14 12:30:32" itemprop="dateCreated datePublished" datetime="2026-12-14T12:30:32+08:00">2026-12-14</time>
+            </span>
+
+          
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        <blockquote>
+<p>这是 iOS 面试知识点系列的第一篇，覆盖 OC 底层（内存管理、Runtime、KVC/KVO、Block、RunLoop、多线程）和 Swift 核心（方法派发、class 与 protocol、lazy、Swift Concurrency）两条主线，共 18 个高频考点。</p>
+<p><strong>使用方法</strong></p>
+<ul>
+<li>每节开头的 <strong>一句话回答</strong>：面试时先说的结论。</li>
+<li>每节末尾的 <strong>追问链</strong>：面试官常见的追问顺序，按顺序都能答上来就算掌握了这个知识点。</li>
+<li><strong>⚠️ 常见误区</strong>：容易说错的地方，也是面试中的加分点。</li>
+<li><strong>➕ 延伸</strong>：面试中常被追问的扩展内容。</li>
+<li>最后的 <strong>一页速记</strong> 适合面试前快速过一遍。</li>
+</ul>
+</blockquote>
+<span id="more"></span>
+
+<h2 id="目录"><a href="#目录" class="headerlink" title="目录"></a>目录</h2><ol>
+<li><a href="#1-%E5%90%AF%E5%8A%A8%E4%BC%98%E5%8C%96load-%E6%96%B9%E6%B3%95">启动优化：+load 方法</a></li>
+<li><a href="#2-%E5%B1%9E%E6%80%A7%E4%BF%AE%E9%A5%B0%E7%AC%A6copy--strong--weak">属性修饰符：copy / strong / weak</a></li>
+<li><a href="#3-%E5%BC%95%E7%94%A8%E8%AE%A1%E6%95%B0%E4%BB%80%E4%B9%88%E6%97%B6%E5%80%99-1">引用计数什么时候 +1</a></li>
+<li><a href="#4-atomic--nonatomic-%E4%B8%8E%E7%BA%BF%E7%A8%8B%E5%AE%89%E5%85%A8%E9%94%81">atomic / nonatomic 与线程安全、锁</a></li>
+<li><a href="#5-kvc">KVC</a></li>
+<li><a href="#6-kvo">KVO</a></li>
+<li><a href="#7-runtime-%E5%85%B8%E5%9E%8B%E5%BA%94%E7%94%A8--method-swizzling">Runtime 典型应用 &amp; Method Swizzling</a></li>
+<li><a href="#8-swift-%E5%85%83%E7%BB%84-tuple">Swift 元组 Tuple</a></li>
+<li><a href="#9-swift-%E6%96%B9%E6%B3%95%E6%B4%BE%E5%8F%91%E6%9C%BA%E5%88%B6">Swift 方法派发机制</a></li>
+<li><a href="#10-swiftclass-vs-structprotocolobjc--dynamic">Swift：class vs struct/protocol、@objc / dynamic</a></li>
+<li><a href="#11-swift-lazy">Swift lazy</a></li>
+<li><a href="#12-swift-concurrencyasyncawaittaskactor">Swift Concurrency：async/await、Task、actor</a></li>
+<li><a href="#13-weak-%E5%8E%9F%E7%90%86%E4%B8%8E%E5%BC%95%E7%94%A8%E8%AE%A1%E6%95%B0%E5%AD%98%E5%82%A8">weak 原理与引用计数存储</a></li>
+<li><a href="#14-%E5%BE%AA%E7%8E%AF%E5%BC%95%E7%94%A8">循环引用</a></li>
+<li><a href="#15-block">Block</a></li>
+<li><a href="#16-runloop">RunLoop</a></li>
+<li><a href="#17-gcd-%E4%B8%8E%E5%A4%9A%E7%BA%BF%E7%A8%8B">GCD 与多线程</a></li>
+<li><a href="#18-categoryextension-%E4%B8%8E%E5%85%B3%E8%81%94%E5%AF%B9%E8%B1%A1">Category、Extension 与关联对象</a></li>
+<li><a href="#19-%E4%B8%80%E9%A1%B5%E9%80%9F%E8%AE%B0">一页速记</a></li>
+</ol>
+<hr>
+<h2 id="1-启动优化：-load-方法"><a href="#1-启动优化：-load-方法" class="headerlink" title="1. 启动优化：+load 方法"></a>1. 启动优化：+load 方法</h2><blockquote>
+<p><strong>一句话回答</strong>：<code>+load</code> 在 pre-main 阶段被主线程同步调用，里面的耗时会全部算进启动时间。优化思路是能删就删、能懒加载就懒加载、能延后就延后。</p>
+</blockquote>
+<p><strong>为什么 +load 拖慢启动</strong></p>
+<ul>
+<li><code>+load</code> 在 <strong>pre-main 阶段</strong>（dyld 加载完镜像、ObjC runtime 初始化时）<strong>同步调用</strong>，每个实现了 <code>+load</code> 的类 / 分类都会调用一次，而且主线程阻塞。</li>
+<li>调用顺序：父类 → 子类 → 分类；分类的 <code>+load</code> 不会覆盖本类的 <code>+load</code>（它是直接按函数指针调用的，不走 <code>objc_msgSend</code>）。</li>
+</ul>
+<p><strong>常见耗时内容</strong></p>
+<ul>
+<li>Method Swizzling（交换方法本身不慢，但数量多时会累积，而且会刷新方法缓存）</li>
+<li>注册路由 / 注册服务、读取配置、文件 I/O、初始化第三方 SDK、创建单例</li>
+</ul>
+<p><strong>优化手段</strong><br>| 手段 | 说明 |<br>|—|—|<br>| 删掉不必要的 <code>+load</code> | 盘点工程和三方库里所有 <code>+load</code>（可用 <code>nm</code>/LinkMap 或 hook 统计） |<br>| 改到 <code>+initialize</code> | 首次给该类发消息时才调用，属于懒加载。⚠️ 子类没实现时会再调父类的 <code>+initialize</code>，要加 <code>if (self == [XXX class])</code> 判断 |<br>| 改为懒加载 / <code>dispatch_once</code> | 真正用到时再初始化 |<br>| 延后到首屏之后 | 非首屏必需的 SDK、注册逻辑放到 <code>didFinishLaunching</code> 之后，或首帧渲染后异步执行 |<br>| 注册类逻辑改成编译期 | 例如用 <code>__attribute__((section))</code> 把路由信息写进 Mach-O 段，启动后按需读取，不必在 load 里注册 |<br>| Swizzling 收敛 | 只保留必要的交换；能延后的延后（但必须在相关方法第一次被调用之前完成） |</p>
+<p><strong>➕ 延伸：启动优化全貌</strong></p>
+<ul>
+<li><strong>pre-main</strong>：dylib 加载（减少动态库，合并或改成静态库）、rebase/bind（减少类、分类、selector 数量）、ObjC setup、initializers（<code>+load</code>、C++ 静态构造函数、<code>__attribute__((constructor))</code>）。</li>
+<li><strong>main 之后</strong>：<code>didFinishLaunching</code> 里的任务分级（必须 / 可延后 / 可异步）、首屏 VC 渲染优化。</li>
+<li><strong>度量</strong>：Xcode Instruments 的 <em>App Launch</em> 模板、Xcode Organizer 的 Launch 指标、<code>os_signpost</code> 打点。（<code>DYLD_PRINT_STATISTICS</code> 在 iOS 15+ 的 dyld4 上已经不再输出。）</li>
+<li>其他：二进制重排（Order File，减少 Page Fault）。</li>
+</ul>
+<p><strong>追问链</strong>：<code>+load</code> 和 <code>+initialize</code> 的区别（调用时机、是否走 msgSend、分类是否覆盖）→ 父类、子类、分类的 <code>+load</code> 调用顺序 → pre-main 阶段都做了什么 → 二进制重排的原理（Page Fault）→ 怎么度量启动时间</p>
+<hr>
+<h2 id="2-属性修饰符：copy-strong-weak"><a href="#2-属性修饰符：copy-strong-weak" class="headerlink" title="2. 属性修饰符：copy / strong / weak"></a>2. 属性修饰符：copy / strong / weak</h2><blockquote>
+<p><strong>一句话回答</strong>：有可变子类的值类型（NSString、NSArray、block）用 copy，防止被外部修改；视图等普通对象用 strong，IBOutlet 和 delegate 用 weak。copy 的本质是调用 <code>copyWithZone:</code>，没有遵守 NSCopying 的类用 copy 会崩溃。</p>
+</blockquote>
+<h3 id="2-1-UILabel-等视图能不能用-copy？"><a href="#2-1-UILabel-等视图能不能用-copy？" class="headerlink" title="2.1 UILabel 等视图能不能用 copy？"></a>2.1 UILabel 等视图能不能用 copy？</h3><ul>
+<li><strong>不能。</strong> UILabel 的继承链是 UIView → UIResponder → NSObject，它**没有遵守 <code>NSCopying</code>**。copy 的 setter 会调用 <code>copyWithZone:</code>，结果直接 <strong>崩溃（unrecognized selector）</strong>。<ul>
+<li>⚠️ 常见误区：有人说”要么崩溃，要么生成一个异常对象”。实际上就是崩溃，不会生成”异常对象”。</li>
+</ul>
+</li>
+<li>视图的语义是”持有同一个对象”，所以用 <code>strong</code>；**➕ <code>IBOutlet</code> 通常用 <code>weak</code>**（父视图已经强引用了它）。</li>
+</ul>
+<h3 id="2-2-NSString-NSArray-为什么用-copy-而不是-strong？"><a href="#2-2-NSString-NSArray-为什么用-copy-而不是-strong？" class="headerlink" title="2.2 NSString / NSArray 为什么用 copy 而不是 strong？"></a>2.2 NSString / NSArray 为什么用 copy 而不是 strong？</h3><ul>
+<li>用 strong 也能编译，但如果外部传进来的是 <code>NSMutableString</code> / <code>NSMutableArray</code>，外部之后再修改，<strong>属性的值会被悄悄改掉</strong>。</li>
+<li>用 copy 的话，无论传入的是可变还是不可变对象，存下的都是不可变的值，可以避免这种问题。</li>
+<li>适用范围：所有有可变子类的值类型，比如 <code>NSString</code>、<code>NSArray</code>、<code>NSDictionary</code>、<code>NSSet</code>，<strong>还有 block</strong>（MRC 下必须用 copy 把 block 拷到堆上；ARC 下写 copy 是惯例）。</li>
+<li><strong>➕ 反过来的坑</strong>：<code>NSMutableArray</code> 属性<strong>不能</strong>用 copy。copy 返回的是不可变的 <code>NSArray</code>，之后调用 <code>addObject:</code> 会崩溃。</li>
+</ul>
+<h3 id="2-3-copy-与-strong-的-setter-伪代码（MRC-视角）"><a href="#2-3-copy-与-strong-的-setter-伪代码（MRC-视角）" class="headerlink" title="2.3 copy 与 strong 的 setter 伪代码（MRC 视角）"></a>2.3 copy 与 strong 的 setter 伪代码（MRC 视角）</h3><figure class="highlight objc"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// strong / retain</span></span><br><span class="line">- (<span class="type">void</span>)setName:(<span class="built_in">NSString</span> *)name &#123;</span><br><span class="line">    <span class="keyword">if</span> (_name != name) &#123;</span><br><span class="line">        [_name release];</span><br><span class="line">        _name = [name <span class="keyword">retain</span>];   <span class="comment">// 原对象引用计数 +1</span></span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// copy</span></span><br><span class="line">- (<span class="type">void</span>)setName:(<span class="built_in">NSString</span> *)name &#123;</span><br><span class="line">    <span class="keyword">if</span> (_name != name) &#123;</span><br><span class="line">        [_name release];</span><br><span class="line">        _name = [name <span class="keyword">copy</span>];     <span class="comment">// copy 返回的对象已经是 +1，归我们持有</span></span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>⚠️ 常见误区：认为 copy 拿到副本之后还要再 retain 一次。这是错的。<code>copy</code> 返回的就是调用方持有的对象（+1），<strong>不需要再 retain</strong>；再 retain 一次会导致内存泄漏。</p>
+<h3 id="2-4-copy-会不会让原对象引用计数-1？"><a href="#2-4-copy-会不会让原对象引用计数-1？" class="headerlink" title="2.4 copy 会不会让原对象引用计数 +1？"></a>2.4 copy 会不会让原对象引用计数 +1？</h3><table>
+<thead>
+<tr>
+<th>传入对象</th>
+<th><code>copy</code> 的行为</th>
+<th>引用计数变化</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>不可变对象（如 <code>NSString</code>）</td>
+<td>浅拷贝：直接返回 self（相当于 retain）</td>
+<td><strong>原对象 +1</strong></td>
+</tr>
+<tr>
+<td>可变对象（如 <code>NSMutableString</code>）</td>
+<td>深拷贝：生成新的不可变对象</td>
+<td>原对象不变，<strong>新对象引用计数为 1</strong>，由属性持有</td>
+</tr>
+</tbody></table>
+<ul>
+<li>➕ <code>mutableCopy</code> 一定会生成新对象（容器本身是新的，但<strong>容器里的元素仍然是浅拷贝</strong>，即”单层深拷贝”）。</li>
+<li>➕ 短字符串可能是 <strong>Tagged Pointer</strong>，字面量字符串是常量，它们的 retainCount 没有参考意义，不要拿 <code>retainCount</code> 来验证。</li>
+</ul>
+<p><strong>追问链</strong>：NSString 为什么用 copy → 深拷贝和浅拷贝的区别 → <code>mutableCopy</code> 会不会拷贝容器里的元素 → copy 后引用计数怎么变 → block 为什么用 copy（→ 第 15 节）→ 自定义类怎么支持 copy（遵守 NSCopying，实现 <code>copyWithZone:</code>）</p>
+<hr>
+<h2 id="3-引用计数什么时候-1"><a href="#3-引用计数什么时候-1" class="headerlink" title="3. 引用计数什么时候 +1"></a>3. 引用计数什么时候 +1</h2><blockquote>
+<p><strong>一句话回答</strong>：<code>alloc</code> / <code>new</code> / <code>copy</code> / <code>mutableCopy</code> 返回的对象，以及 <code>retain</code> 或 strong 持有，都会让引用计数 +1；weak 引用不会 +1。ARC 只是由编译器自动插入 retain 和 release，底层仍然是引用计数。</p>
+</blockquote>
+<ul>
+<li><strong>创建并持有</strong>：<code>alloc</code> / <code>new</code> / <code>copy</code> / <code>mutableCopy</code> 开头的方法返回 +1 的对象。</li>
+<li><strong>持有已有对象</strong>：<code>retain</code>；ARC 下赋值给 <code>strong</code> 变量或属性时，编译器会自动插入 retain。</li>
+<li><strong>copy 走浅拷贝</strong>（不可变对象）：相当于对原对象 retain。</li>
+<li>➕ <strong>加入集合</strong>：<code>NSArray</code> / <code>NSDictionary</code> 等会 retain 里面的元素（这也是循环引用的来源之一）。</li>
+<li>➕ <strong>Block 捕获</strong>：block 拷贝到堆上时，会 retain 它捕获的 strong 对象（例如 self），这是 block 循环引用的根源。</li>
+<li>➕ <strong>不会 +1</strong>：<code>weak</code>、<code>assign</code>、<code>__unsafe_unretained</code>；<code>autorelease</code> 只是把 -1 延后到自动释放池 drain 时执行。</li>
+</ul>
+<p>口诀：**”谁创建或持有，谁 +1；用 weak 引用不 +1。”**</p>
+<p><strong>追问链</strong>：引用计数存在哪里（isa 的 extra_rc 和 SideTable，→ 第 13 节）→ weak 指针怎么自动置 nil → autorelease 对象什么时候释放（→ 第 16 节）→ 循环引用怎么产生、怎么解决（→ 第 14 节）</p>
+<hr>
+<h2 id="4-atomic-nonatomic-与线程安全、锁"><a href="#4-atomic-nonatomic-与线程安全、锁" class="headerlink" title="4. atomic / nonatomic 与线程安全、锁"></a>4. atomic / nonatomic 与线程安全、锁</h2><blockquote>
+<p><strong>一句话回答</strong>：atomic 只保证单次 getter 和 setter 是原子的，不保证线程安全（例如 <code>count += 1</code> 这种组合操作，或者修改可变数组的内容）。所以属性统一用 nonatomic，线程安全由业务层加锁或用串行队列来保证。</p>
+</blockquote>
+<h3 id="4-1-atomic-vs-nonatomic"><a href="#4-1-atomic-vs-nonatomic" class="headerlink" title="4.1 atomic vs nonatomic"></a>4.1 atomic vs nonatomic</h3><ul>
+<li>OC 属性<strong>默认是 atomic</strong>；Swift 属性没有这两个修饰符。</li>
+<li>atomic 只保证<strong>单次 getter / setter 本身是原子的</strong>（读到的不会是写了一半的值），在 runtime 里通过自旋锁或 <code>os_unfair_lock</code> 实现。</li>
+<li><strong>atomic 不等于线程安全</strong>：<ul>
+<li>组合操作不安全：<code>self.count = self.count + 1</code> 是”读 + 写”两步，中间可能被别的线程插入。</li>
+<li>对象内部不安全：atomic 的 <code>NSMutableArray</code> 属性，<code>[self.array addObject:]</code> 并不受保护。</li>
+</ul>
+</li>
+<li>所以日常开发<strong>统一用 nonatomic</strong>（性能更好），线程安全由业务层自己加锁或用串行队列来保证。</li>
+</ul>
+<h3 id="4-2-“读不加锁，写加锁”对吗？"><a href="#4-2-“读不加锁，写加锁”对吗？" class="headerlink" title="4.2 “读不加锁，写加锁”对吗？"></a>4.2 “读不加锁，写加锁”对吗？</h3><p>⚠️ 常见误区：<strong>不对。</strong> 只要有并发写，读也必须同步，否则可能读到不一致的状态，甚至崩溃。正确的分类是：</p>
+<table>
+<thead>
+<tr>
+<th>方案</th>
+<th>读</th>
+<th>写</th>
+<th>典型实现</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>互斥锁</td>
+<td>互斥</td>
+<td>互斥</td>
+<td><code>os_unfair_lock</code>、<code>pthread_mutex</code>、<code>NSLock</code>、<code>@synchronized</code>（最慢但最省事）</td>
+</tr>
+<tr>
+<td>读写锁（多读单写）</td>
+<td>多个读可以并发</td>
+<td>写独占，并且和读互斥</td>
+<td><code>pthread_rwlock</code>；<strong>GCD 并发队列 + barrier</strong></td>
+</tr>
+<tr>
+<td>串行队列</td>
+<td>排队</td>
+<td>排队</td>
+<td>自定义串行 <code>DispatchQueue</code></td>
+</tr>
+</tbody></table>
+<figure class="highlight objc"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 多读单写：GCD 并发队列 + barrier</span></span><br><span class="line">- (<span class="type">id</span>)objectForKey:(<span class="built_in">NSString</span> *)key &#123;</span><br><span class="line">    __block <span class="type">id</span> obj;</span><br><span class="line">    <span class="built_in">dispatch_sync</span>(_queue, ^&#123; obj = <span class="keyword">self</span>.dict[key]; &#125;);                   <span class="comment">// 并发读</span></span><br><span class="line">    <span class="keyword">return</span> obj;</span><br><span class="line">&#125;</span><br><span class="line">- (<span class="type">void</span>)setObject:(<span class="type">id</span>)obj forKey:(<span class="built_in">NSString</span> *)key &#123;</span><br><span class="line">    dispatch_barrier_async(_queue, ^&#123; <span class="keyword">self</span>.dict[key] = obj; &#125;);          <span class="comment">// 独占写</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<ul>
+<li>➕ Swift 侧：Swift Concurrency 的 <code>actor</code>（见第 12 节）；iOS 18+ 的 <code>Synchronization</code> 框架提供了 <code>Mutex</code>、<code>Atomic</code>。</li>
+</ul>
+<p><strong>追问链</strong>：atomic 底层怎么实现 → 举一个 atomic 仍然不安全的例子 → iOS 有哪些锁，性能怎么排（→ 第 17 节）→ 多读单写怎么实现 → 为什么 barrier 不能用在全局队列上 → 递归锁的使用场景</p>
+<hr>
+<h2 id="5-KVC"><a href="#5-KVC" class="headerlink" title="5. KVC"></a>5. KVC</h2><blockquote>
+<p><strong>一句话回答</strong>：KVC 通过字符串 key 间接访问属性，按”setter → 成员变量”的顺序查找，都找不到就调用 <code>setValue:forUndefinedKey:</code> 并抛异常。它常用于字典转模型和动态赋值，而且用 KVC 赋值会触发 KVO。</p>
+</blockquote>
+<h3 id="5-1-原理（setValue-forKey-的查找顺序）"><a href="#5-1-原理（setValue-forKey-的查找顺序）" class="headerlink" title="5.1 原理（setValue:forKey: 的查找顺序）"></a>5.1 原理（<code>setValue:forKey:</code> 的查找顺序）</h3><ol>
+<li>找 setter：<code>setKey:</code> → <code>_setKey:</code></li>
+<li>找不到时，如果 <code>+accessInstanceVariablesDirectly</code> 返回 YES（默认就是 YES），就按顺序直接找成员变量：<code>_key</code> → <code>_isKey</code> → <code>key</code> → <code>isKey</code></li>
+<li>还找不到，就调用 <code>setValue:forUndefinedKey:</code>，默认会抛出 <code>NSUndefinedKeyException</code>（<strong>崩溃</strong>）</li>
+</ol>
+<p><code>valueForKey:</code> 的顺序：<code>getKey</code> → <code>key</code> → <code>isKey</code> → <code>_key</code>（再往后是集合相关方法 <code>countOfKey</code> 等）→ 成员变量 <code>_key</code> → <code>_isKey</code> → <code>key</code> → <code>isKey</code> → <code>valueForUndefinedKey:</code>。</p>
+<ul>
+<li>底层依靠 <strong>Runtime</strong> 的动态方法查找和 ivar 访问能力实现（Foundation 中 NSObject 的分类 <code>NSKeyValueCoding</code>）。</li>
+<li>➕ 支持 keyPath（<code>setValue:forKeyPath:</code> 例如 <code>@&quot;person.name&quot;</code>），也支持集合运算符（<code>@sum.price</code>、<code>@avg</code>、<code>@max</code>、<code>@distinctUnionOfObjects</code>）。</li>
+<li>➕ 传 <code>nil</code> 给标量类型（如 int）会调用 <code>setNilValueForKey:</code>，默认会崩溃。</li>
+</ul>
+<h3 id="5-2-应用场景"><a href="#5-2-应用场景" class="headerlink" title="5.2 应用场景"></a>5.2 应用场景</h3><ul>
+<li>字典转模型：<strong>MJExtension</strong>、JSONModel 等用 runtime 拿到属性列表，再用 KVC 赋值（YYModel 为了性能是直接调用 setter 的 IMP，不走 KVC）。</li>
+<li>访问或修改私有属性（例如以前改 <code>UITextField</code> 的 <code>_placeholderLabel</code>，<strong>iOS 13 起系统禁止，会崩溃</strong>，不推荐使用）。</li>
+<li>动态赋值、归档解档、集合运算等。</li>
+<li>防崩溃：重写 <code>setValue:forUndefinedKey:</code> / <code>valueForUndefinedKey:</code> 做兜底。</li>
+</ul>
+<p><strong>追问链</strong>：赋值和取值的查找顺序 → 找不到 key 会怎样，怎么防崩溃 → 没有 setter 时用 KVC 赋值会不会触发 KVO → 字典转模型的完整流程 → 用 KVC 改私有属性有什么风险</p>
+<hr>
+<h2 id="6-KVO"><a href="#6-KVO" class="headerlink" title="6. KVO"></a>6. KVO</h2><blockquote>
+<p><strong>一句话回答</strong>：KVO 通过 isa-swizzling 实现。第一次添加观察者时，runtime 动态生成 <code>NSKVONotifying_原类</code> 子类，并把实例的 isa 指向它。子类重写的 setter 依次调用 willChange、原 setter、didChange，didChange 里再回调观察者。</p>
+</blockquote>
+<h3 id="6-1-实现原理（isa-swizzling）"><a href="#6-1-实现原理（isa-swizzling）" class="headerlink" title="6.1 实现原理（isa-swizzling）"></a>6.1 实现原理（isa-swizzling）</h3><ol>
+<li><strong>第一次</strong> <code>addObserver:forKeyPath:options:context:</code> 时，runtime 会<strong>动态创建</strong>原类的子类 <code>NSKVONotifying_原类名</code>（之后复用）。</li>
+<li>把被观察<strong>实例的 isa</strong> 指向这个子类。</li>
+<li>子类重写以下方法：<ul>
+<li><strong>被观察属性的 setter</strong>：内部调用 <code>_NSSetXXXValueAndNotify</code>，执行顺序是 <code>willChangeValueForKey:</code> → <strong><code>[super setXxx:]</code>（原类的 setter，真正修改值）</strong> → <code>didChangeValueForKey:</code></li>
+<li><code>class</code>：返回原类，隐藏这个中间类（用 <code>object_getClass()</code> 可以看到真实的类）</li>
+<li><code>dealloc</code>：做清理工作</li>
+<li><code>_isKVOA</code>：标记这是 KVO 生成的类</li>
+</ul>
+</li>
+<li><code>didChangeValueForKey:</code> 内部会调用观察者的 <code>observeValueForKeyPath:ofObject:change:context:</code>，把新值和旧值放在 change 字典里传过去。</li>
+<li>移除所有观察者后，isa 会指回原类。</li>
+</ol>
+<h3 id="6-2-为什么子类的-setter-能改到原对象的值？"><a href="#6-2-为什么子类的-setter-能改到原对象的值？" class="headerlink" title="6.2 为什么子类的 setter 能改到原对象的值？"></a>6.2 为什么子类的 setter 能改到原对象的值？</h3><ul>
+<li>并<strong>没有新建对象</strong>，只是修改了<strong>同一个实例</strong>的 isa 指针。实例的内存布局（ivar）没有变，子类继承了父类的 ivar 布局，通过 <code>super</code> 调用原类的 setter，改的就是这块内存。</li>
+<li>回调是<strong>事后通知</strong>：值已经改完了，回调只是告诉你”值变了”，不能在回调里决定要不要改。（如果想在改之前拦截，应该重写 setter，或者用 KVC 的 <code>validateValue:forKey:error:</code>。）</li>
+</ul>
+<h3 id="6-3-哪些操作会触发-KVO"><a href="#6-3-哪些操作会触发-KVO" class="headerlink" title="6.3 哪些操作会触发 KVO"></a>6.3 哪些操作会触发 KVO</h3><table>
+<thead>
+<tr>
+<th>操作</th>
+<th>是否触发</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>调用 setter（包括点语法）</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>KVC <code>setValue:forKey:</code></td>
+<td>✅（<strong>➕ 即使没有 setter、KVC 直接改成员变量，也会触发</strong>，因为 KVC 内部会调用 will/didChange）</td>
+</tr>
+<tr>
+<td>直接改成员变量 <code>_name = xx</code></td>
+<td>❌</td>
+</tr>
+<tr>
+<td>直接改成员变量，并在前后手动调用 <code>willChangeValueForKey:</code> / <code>didChangeValueForKey:</code></td>
+<td>✅（手动通知）</td>
+</tr>
+<tr>
+<td><code>[self.array addObject:]</code>（修改集合内部）</td>
+<td>❌，需要用 <code>mutableArrayValueForKey:</code> 获取代理数组后再操作</td>
+</tr>
+</tbody></table>
+<h3 id="6-4-➕-补充要点"><a href="#6-4-➕-补充要点" class="headerlink" title="6.4 ➕ 补充要点"></a>6.4 ➕ 补充要点</h3><ul>
+<li><strong>手动 KVO</strong>：重写 <code>+automaticallyNotifiesObserversForKey:</code> 返回 NO 关闭自动通知，然后在 setter 里自己调用 will/did（可以只在值真正变化时才通知）。</li>
+<li><strong>依赖键</strong>：<code>+keyPathsForValuesAffectingValueForKey:</code>（例如 fullName 依赖 firstName 和 lastName）。</li>
+<li><strong>常见崩溃</strong>：重复 remove、移除没有添加过的观察者、观察者已释放但没有 remove（旧系统上）。</li>
+<li><code>context</code> 用一个静态指针来区分父类和子类的观察，避免误处理。</li>
+<li>Swift 中：属性必须写成 <code>@objc dynamic var</code>，推荐使用 <code>observe(\.keyPath)</code> 返回的 <code>NSKeyValueObservation</code>，token 释放时会自动移除观察。</li>
+<li>系统 KVO 的缺点（回调集中在一个方法、移除容易出错），推动了 FBKVOController 之类封装库的出现。</li>
+</ul>
+<p><strong>追问链</strong>：KVO 的原理 → 怎么证明 isa 被修改了（<code>object_getClass</code> 和 <code>[obj class]</code> 的结果不同）→ 直接改成员变量会不会触发 → 怎么手动触发 → 怎么监听数组元素的变化 → 哪些情况会崩溃 → Swift 里怎么使用 KVO</p>
+<hr>
+<h2 id="7-Runtime-典型应用-amp-Method-Swizzling"><a href="#7-Runtime-典型应用-amp-Method-Swizzling" class="headerlink" title="7. Runtime 典型应用 &amp; Method Swizzling"></a>7. Runtime 典型应用 &amp; Method Swizzling</h2><blockquote>
+<p><strong>一句话回答</strong>：OC 的方法调用本质上是在运行时通过 <code>objc_msgSend</code> 发送消息。Runtime 提供了在运行时查找、添加、替换方法和类的能力，KVC、KVO、Swizzling、关联对象都建立在这个能力之上。</p>
+</blockquote>
+<p>Runtime 的典型应用（面试可以按这个顺序列举）：</p>
+<ol>
+<li><strong>消息机制</strong>：<code>objc_msgSend</code> → 查缓存 → 查方法列表 → 沿父类链查找 → 动态方法解析（<code>resolveInstanceMethod:</code>）→ 快速转发（<code>forwardingTargetForSelector:</code>）→ 完整转发（<code>methodSignatureForSelector:</code> + <code>forwardInvocation:</code>）→ <code>doesNotRecognizeSelector:</code> 崩溃<ul>
+<li>注意区分：<strong>消息发送 / 派发</strong>是正常调用流程；<strong>消息转发</strong>只是”找不到方法时”的兜底流程。</li>
+</ul>
+</li>
+<li><strong>KVC</strong>：动态查找方法和 ivar</li>
+<li><strong>KVO</strong>：动态生成子类 + isa-swizzling</li>
+<li><strong>Method Swizzling</strong>：替换方法实现，用于无侵入埋点、防崩溃（如数组越界保护）、AOP 切面</li>
+<li><strong>关联对象</strong>：<code>objc_setAssociatedObject</code>，给分类”添加属性”</li>
+<li><strong>字典转模型</strong>：<code>class_copyPropertyList</code> / <code>class_copyIvarList</code></li>
+<li>动态添加方法或类、遍历 ivar 实现自动归档等</li>
+</ol>
+<p><strong>➕ Swizzling 的规范写法</strong></p>
+<figure class="highlight objc"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><span class="line">+ (<span class="type">void</span>)load &#123;</span><br><span class="line">    <span class="keyword">static</span> <span class="built_in">dispatch_once_t</span> onceToken;</span><br><span class="line">    <span class="built_in">dispatch_once</span>(&amp;onceToken, ^&#123;</span><br><span class="line">        Class cls = [<span class="keyword">self</span> <span class="keyword">class</span>];</span><br><span class="line">        SEL origSel = <span class="keyword">@selector</span>(viewWillAppear:);</span><br><span class="line">        SEL swzSel  = <span class="keyword">@selector</span>(xx_viewWillAppear:);</span><br><span class="line">        Method origM = class_getInstanceMethod(cls, origSel);</span><br><span class="line">        Method swzM  = class_getInstanceMethod(cls, swzSel);</span><br><span class="line">        <span class="comment">// 先尝试添加：避免本类没实现、直接交换到父类的方法</span></span><br><span class="line">        <span class="keyword">if</span> (class_addMethod(cls, origSel, method_getImplementation(swzM), method_getTypeEncoding(swzM))) &#123;</span><br><span class="line">            class_replaceMethod(cls, swzSel, method_getImplementation(origM), method_getTypeEncoding(origM));</span><br><span class="line">        &#125; <span class="keyword">else</span> &#123;</span><br><span class="line">            method_exchangeImplementations(origM, swzM);</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;);</span><br><span class="line">&#125;</span><br><span class="line">- (<span class="type">void</span>)xx_viewWillAppear:(<span class="type">BOOL</span>)animated &#123;</span><br><span class="line">    [<span class="keyword">self</span> xx_viewWillAppear:animated]; <span class="comment">// 交换后，这里实际调用的是原实现，不会死循环</span></span><br><span class="line">    <span class="comment">// 埋点…</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>注意事项：只交换一次（dispatch_once）、不要误伤父类、类簇要交换真实的类（例如 <code>__NSArrayI</code>）、多个库交换同一个方法时可能冲突、对启动耗时有影响（见第 1 节）。</p>
+<p><strong>追问链</strong>：<code>objc_msgSend</code> 的完整流程 → 方法缓存（cache_t）是怎么设计的 → 消息转发的三个阶段，各自适合做什么 → Swizzling 有哪些坑 → 关联对象的原理（→ 第 18 节）→ 怎么用转发实现防 unrecognized selector 崩溃</p>
+<hr>
+<h2 id="8-Swift-元组-Tuple"><a href="#8-Swift-元组-Tuple" class="headerlink" title="8. Swift 元组 Tuple"></a>8. Swift 元组 Tuple</h2><blockquote>
+<p><strong>一句话回答</strong>：元组把多个值打包成一个临时的值类型，可以通过下标、标签或解构来取值，最常用于函数的多返回值。它不能遵守协议，结构复杂或需要对外暴露时应该用 struct。</p>
+</blockquote>
+<ul>
+<li>把多个<strong>相同或不同类型</strong>的值打包成一个临时复合值，不需要定义 struct 或 class。<figure class="highlight swift"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">let</span> http <span class="operator">=</span> (code: <span class="number">404</span>, msg: <span class="string">&quot;Not Found&quot;</span>)</span><br><span class="line">http.code; http.<span class="number">0</span>                 <span class="comment">// 通过标签或下标访问</span></span><br><span class="line"><span class="keyword">let</span> (code, msg) <span class="operator">=</span> http            <span class="comment">// 解构</span></span><br><span class="line"><span class="keyword">let</span> (c, <span class="keyword">_</span>) <span class="operator">=</span> http                 <span class="comment">// 用 _ 忽略某个值</span></span><br><span class="line"><span class="keyword">func</span> <span class="title function_">minMax</span>(<span class="keyword">_</span> <span class="params">a</span>: [<span class="type">Int</span>]) -&gt; (min: <span class="type">Int</span>, max: <span class="type">Int</span>) &#123; <span class="operator">…</span> &#125;   <span class="comment">// 多返回值，最常用的场景</span></span><br></pre></td></tr></table></figure></li>
+<li>是<strong>值类型</strong>。</li>
+<li>限制：<ul>
+<li>不能遵守协议，也不能扩展（不能写 extension）；</li>
+<li>元素都是 Equatable / Comparable 时，可以直接用 <code>==</code>、<code>&lt;</code> 比较（<strong>最多 6 个元素</strong>）；</li>
+<li>适合函数内部或临时数据。<strong>需要对外暴露或结构复杂时，用 struct</strong>。</li>
+</ul>
+</li>
+</ul>
+<p><strong>追问链</strong>：元组和 struct 怎么选 → 元组能不能比较大小 → 元组是值类型还是引用类型</p>
+<hr>
+<h2 id="9-Swift-方法派发机制"><a href="#9-Swift-方法派发机制" class="headerlink" title="9. Swift 方法派发机制"></a>9. Swift 方法派发机制</h2><blockquote>
+<p><strong>一句话回答</strong>：Swift 有四种派发方式：静态派发、vtable（class）、witness table（协议）和消息派发（<code>@objc dynamic</code>）。编译器会尽量优化成静态派发，以便内联，这是 Swift 比 OC 快的主要原因。</p>
+</blockquote>
+<p>⚠️ 常见误区：下面两种说法都不准确：</p>
+<ul>
+<li>✗ “四种并列：静态 / vtable / witness table / objc 消息转发”：最后一种应该叫<strong>消息派发（objc_msgSend）</strong>，不是”消息转发”。</li>
+<li>✗ “纯 Swift 只有静态派发，涉及 OC 才有 vtable / witness table”：<strong>vtable 和 witness table 都是纯 Swift 自己的机制</strong>，跟 OC 无关。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>派发方式</th>
+<th>时机</th>
+<th>典型场景</th>
+<th>性能</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>静态派发 Static / Direct</strong></td>
+<td>编译期确定函数地址，可以内联</td>
+<td>struct / enum 的方法、<code>final</code> / <code>private</code> / <code>static</code> 方法、协议<strong>扩展中没有在协议里声明</strong>的方法、非 @objc 的 class extension 方法</td>
+<td>最快</td>
+</tr>
+<tr>
+<td><strong>函数表派发 V-Table</strong></td>
+<td>运行时查类的虚函数表</td>
+<td>class 中可以被 override 的方法（非 final）</td>
+<td>快</td>
+</tr>
+<tr>
+<td><strong>协议见证表 Witness Table（PWT）</strong></td>
+<td>运行时查协议见证表</td>
+<td>通过协议类型（<code>any P</code> existential）或未特化的泛型调用<strong>协议要求的方法</strong></td>
+<td>快</td>
+</tr>
+<tr>
+<td><strong>消息派发 Message</strong></td>
+<td><code>objc_msgSend</code>，走 ObjC Runtime</td>
+<td><code>@objc dynamic</code> 修饰的方法和属性</td>
+<td>最慢，但最灵活（可以 KVO、Swizzling）</td>
+</tr>
+</tbody></table>
+<h3 id="9-1-vtable-witness-table-与内联、泛型特化的关系"><a href="#9-1-vtable-witness-table-与内联、泛型特化的关系" class="headerlink" title="9.1 vtable / witness table 与内联、泛型特化的关系"></a>9.1 vtable / witness table 与内联、泛型特化的关系</h3><p>⚠️ 常见误区：认为 vtable、witness table 分别对应内联、泛型特化。其实它们<strong>不是对应关系</strong>，而是两个层面的东西：</p>
+<ul>
+<li>vtable / witness table 是<strong>派发机制</strong>（运行时查表实现多态）。</li>
+<li>内联、泛型特化、去虚拟化（devirtualization）是<strong>编译器优化</strong>：编译器如果能确定具体类型，就把查表调用优化成静态调用，甚至直接内联。</li>
+<li>帮编译器做优化的方法：<code>final</code>、<code>private</code> / <code>fileprivate</code>、开启 <strong>WMO（全模块优化）</strong>、用泛型或 <code>some P</code> 代替 <code>any P</code>。</li>
+</ul>
+<h3 id="9-2-它们算”运行时”吗？"><a href="#9-2-它们算”运行时”吗？" class="headerlink" title="9.2 它们算”运行时”吗？"></a>9.2 它们算”运行时”吗？</h3><ul>
+<li>算<strong>运行时多态</strong>（运行时查表决定调用哪个函数），但<strong>不是 ObjC Runtime</strong>。Swift 有自己的 runtime（类型元数据等），但查表只是”取下标拿到函数指针然后调用”。</li>
+<li>OC 的 <code>objc_msgSend</code> 过程更重：isa → 查缓存 → 查方法列表 → 沿父类链查找 → 方法解析或转发。所以通常 Swift 查表比 OC 消息派发快。⚠️ 注意：OC 命中缓存时其实也很快，<strong>Swift 真正的性能优势在于能静态派发 + 内联</strong>，而不只是”查表比 objc_msgSend 快”。</li>
+</ul>
+<h3 id="9-3-➕-经典面试题：协议扩展方法的派发"><a href="#9-3-➕-经典面试题：协议扩展方法的派发" class="headerlink" title="9.3 ➕ 经典面试题：协议扩展方法的派发"></a>9.3 ➕ 经典面试题：协议扩展方法的派发</h3><figure class="highlight swift"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">protocol</span> <span class="title class_">P</span> &#123; <span class="keyword">func</span> <span class="title function_">a</span>() &#125;</span><br><span class="line"><span class="keyword">extension</span> <span class="title class_">P</span> &#123;</span><br><span class="line">    <span class="keyword">func</span> <span class="title function_">a</span>() &#123; <span class="built_in">print</span>(<span class="string">&quot;P.a&quot;</span>) &#125;</span><br><span class="line">    <span class="keyword">func</span> <span class="title function_">b</span>() &#123; <span class="built_in">print</span>(<span class="string">&quot;P.b&quot;</span>) &#125;   <span class="comment">// 没有在协议中声明</span></span><br><span class="line">&#125;</span><br><span class="line"><span class="keyword">struct</span> <span class="title class_">S</span>: <span class="title class_">P</span> &#123;</span><br><span class="line">    <span class="keyword">func</span> <span class="title function_">a</span>() &#123; <span class="built_in">print</span>(<span class="string">&quot;S.a&quot;</span>) &#125;</span><br><span class="line">    <span class="keyword">func</span> <span class="title function_">b</span>() &#123; <span class="built_in">print</span>(<span class="string">&quot;S.b&quot;</span>) &#125;</span><br><span class="line">&#125;</span><br><span class="line"><span class="keyword">let</span> p: <span class="type">P</span> <span class="operator">=</span> <span class="type">S</span>()</span><br><span class="line">p.a()   <span class="comment">// S.a：a 是协议要求，走 witness table，调用实际类型的实现</span></span><br><span class="line">p.b()   <span class="comment">// P.b：b 不是协议要求，静态派发，按声明类型 P 来调用</span></span><br><span class="line">(<span class="type">S</span>()).b() <span class="comment">// S.b</span></span><br></pre></td></tr></table></figure>
+<p>结论：<strong>想让实现类型能”重写”协议扩展里的方法，必须把这个方法声明在协议里。</strong></p>
+<p><strong>追问链</strong>：struct 的方法怎么派发 → 上面这道协议扩展题 → <code>final</code> 有什么作用 → <code>@objc</code> 和 <code>dynamic</code> 的区别 → WMO 做了什么 → 为什么说 Swift 比 OC 快</p>
+<hr>
+<h2 id="10-Swift：class-vs-struct-protocol、-objc-dynamic"><a href="#10-Swift：class-vs-struct-protocol、-objc-dynamic" class="headerlink" title="10. Swift：class vs struct/protocol、@objc / dynamic"></a>10. Swift：class vs struct/protocol、@objc / dynamic</h2><blockquote>
+<p><strong>一句话回答</strong>：默认优先用 struct + protocol；需要引用语义（对象身份）、继承（UIKit）或者和 OC 交互时才用 class。<code>@objc</code> 只是把方法暴露给 OC，加上 <code>dynamic</code> 才会走 OC 的消息派发。</p>
+</blockquote>
+<h3 id="10-1-什么时候用-class"><a href="#10-1-什么时候用-class" class="headerlink" title="10.1 什么时候用 class"></a>10.1 什么时候用 class</h3><ul>
+<li>需要<strong>引用语义 / 对象身份</strong>（多个地方共享并修改同一个实例）</li>
+<li>需要<strong>继承</strong>，尤其是 UIKit 体系（<code>UIViewController</code>、<code>UIView</code> 必须是 class）</li>
+<li>需要和 <strong>OC 交互</strong>（继承 NSObject）、需要 <code>deinit</code>、需要控制生命周期（如管理资源或连接）</li>
+</ul>
+<p>其他情况 Swift 推荐<strong>优先使用 struct + protocol（面向协议编程）</strong>：数据模型、配置、值对象一般用 struct。</p>
+<h3 id="10-2-协议用得多，witness-table-就用得多吗？"><a href="#10-2-协议用得多，witness-table-就用得多吗？" class="headerlink" title="10.2 协议用得多，witness table 就用得多吗？"></a>10.2 协议用得多，witness table 就用得多吗？</h3><ul>
+<li>不一定。用 <code>any P</code>（existential）调用时会走 witness table，<strong>并且还有 existential container 的装箱开销</strong>。</li>
+<li>用<strong>泛型 <code>&lt;T: P&gt;</code> 或 <code>some P</code></strong> 时，编译器通常可以<strong>特化成静态派发</strong>，这时就不查表了。</li>
+<li>所以”协议用得多”不等于”性能差”，关键在于写法。</li>
+</ul>
+<h3 id="10-3-Swift-写控制器：什么时候需要-objc-dynamic"><a href="#10-3-Swift-写控制器：什么时候需要-objc-dynamic" class="headerlink" title="10.3 Swift 写控制器：什么时候需要 @objc / dynamic"></a>10.3 Swift 写控制器：什么时候需要 @objc / dynamic</h3><ul>
+<li><code>class MyVC: UIViewController</code> 直接写就可以，因为它本身继承自 NSObject，和 OC 天然互通。</li>
+<li><strong>需要 <code>@objc</code> 的场景</strong>（Swift 4 起不再自动推断 @objc，要显式写）：<ul>
+<li><code>#selector(...)</code> 用到的方法：target-action、<code>NotificationCenter</code> 的 selector 写法、<code>perform(_:)</code></li>
+<li>需要暴露给 OC 代码调用的方法和属性</li>
+<li>可选协议方法（<code>@objc protocol</code> + <code>@objc optional</code>）</li>
+</ul>
+</li>
+<li><strong>需要 <code>@objc dynamic</code> 的场景</strong>：KVO 观察的属性、需要被 Method Swizzling 的方法。</li>
+<li>⚠️ 注意：<strong>只写 <code>@objc</code> 只是让 OC 能看到这个方法，Swift 内部调用仍然可能走 vtable 或静态派发</strong>；要强制走 <code>objc_msgSend</code>，必须加 <code>dynamic</code>。</li>
+</ul>
+<p><strong>追问链</strong>：struct 和 class 的区别（值语义和引用语义、存储位置、继承、<code>mutating</code>）→ Array 这类值类型为什么拷贝不慢（Copy-on-Write）→ <code>any P</code> 和 <code>some P</code> 的区别 → <code>#selector</code> 为什么需要 <code>@objc</code> → Swift 类不继承 NSObject 能不能被 KVO 观察（不能）</p>
+<hr>
+<h2 id="11-Swift-lazy"><a href="#11-Swift-lazy" class="headerlink" title="11. Swift lazy"></a>11. Swift lazy</h2><blockquote>
+<p><strong>一句话回答</strong>：<code>lazy var</code> 在第一次访问时才初始化，并且只初始化一次。它适合创建成本高、或者依赖 self 的属性，但它不是线程安全的；全局变量和 <code>static let</code> 才是线程安全的懒加载。</p>
+</blockquote>
+<ul>
+<li><strong>第一次访问时才初始化，之后不再初始化</strong>。<figure class="highlight swift"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">lazy</span> <span class="keyword">var</span> formatter: <span class="type">DateFormatter</span> <span class="operator">=</span> &#123;</span><br><span class="line">    <span class="keyword">let</span> f <span class="operator">=</span> <span class="type">DateFormatter</span>(); f.dateFormat <span class="operator">=</span> <span class="string">&quot;yyyy-MM-dd&quot;</span>; <span class="keyword">return</span> f</span><br><span class="line">&#125;()</span><br><span class="line"><span class="keyword">lazy</span> <span class="keyword">var</span> tableView: <span class="type">UITableView</span> <span class="operator">=</span> &#123; <span class="operator">…</span> &#125;()   <span class="comment">// 闭包里可以访问 self</span></span><br></pre></td></tr></table></figure></li>
+<li>适用场景：创建成本高的对象（Formatter、复杂视图）、初始化依赖 <code>self</code> 的属性、不一定会用到的属性。</li>
+<li>限制和注意点：<ul>
+<li>只能用于 <code>var</code>，不能用于 <code>let</code>；</li>
+<li><strong>➕ 不是线程安全的</strong>：多线程同时第一次访问时，可能被初始化多次；</li>
+<li>在 struct 中访问 lazy 属性属于 mutating 操作（<code>let</code> 修饰的实例不能访问）；</li>
+<li>全局变量和 <code>static</code> 属性<strong>天生就是懒加载且线程安全的</strong>（底层用 <code>swift_once</code> 实现），可以用来写单例：<code>static let shared = X()</code>。</li>
+</ul>
+</li>
+<li>➕ 还有懒序列 <code>array.lazy.map&#123;&#125;.filter&#123;&#125;</code>，可以避免生成中间数组。</li>
+</ul>
+<p><strong>追问链</strong>：lazy 是否线程安全 → 为什么 <code>let</code> 不能用 lazy → Swift 单例怎么写，为什么是线程安全的</p>
+<hr>
+<h2 id="12-Swift-Concurrency：async-await、Task、actor"><a href="#12-Swift-Concurrency：async-await、Task、actor" class="headerlink" title="12. Swift Concurrency：async/await、Task、actor"></a>12. Swift Concurrency：async/await、Task、actor</h2><blockquote>
+<p><strong>一句话回答</strong>：async/await 是异步语法，Task 是异步任务的执行单元，actor 用来隔离可变状态、防止数据竞争。三者都属于 Swift Concurrency，由编译器在编译期检查并发安全，而不只是靠运行时加锁。</p>
+</blockquote>
+<p>这三者都属于 <strong>Swift Concurrency</strong>（Swift 5.5 引入，iOS 13+ 可以使用；Swift 6 开始默认严格并发检查）。</p>
+<table>
+<thead>
+<tr>
+<th>概念</th>
+<th>定位</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>async</code> / <code>await</code></td>
+<td><strong>语法</strong></td>
+<td>声明和调用异步函数，用顺序写法代替回调嵌套；<code>await</code> 是<strong>挂起点</strong>（会让出线程，不阻塞线程）</td>
+</tr>
+<tr>
+<td><code>Task</code></td>
+<td><strong>异步任务的入口 / 单元</strong></td>
+<td>在同步上下文中启动异步工作；会继承当前 actor 上下文和优先级；<code>Task.detached</code> 不继承上下文；支持取消（<strong>协作式</strong>，需要自己检查 <code>Task.isCancelled</code> 或调用 <code>try Task.checkCancellation()</code>）</td>
+</tr>
+<tr>
+<td><code>async let</code> / <code>TaskGroup</code></td>
+<td><strong>结构化并发</strong></td>
+<td>并行执行多个子任务，父任务会等待它们完成，取消也会一并传递给子任务</td>
+</tr>
+<tr>
+<td><code>actor</code></td>
+<td><strong>数据隔离</strong></td>
+<td>保护可变状态，同一时刻只有一个任务能执行 actor 内部的代码；从外部访问需要 <code>await</code></td>
+</tr>
+<tr>
+<td><code>@MainActor</code></td>
+<td>全局 actor</td>
+<td>保证代码在主线程执行，UI 代码都应该标注它</td>
+</tr>
+<tr>
+<td><code>Sendable</code></td>
+<td>类型约束</td>
+<td>表示这个类型可以安全地跨并发域传递</td>
+</tr>
+</tbody></table>
+<figure class="highlight swift"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">actor</span> <span class="title class_">Counter</span> &#123;</span><br><span class="line">    <span class="keyword">private</span> <span class="keyword">var</span> value <span class="operator">=</span> <span class="number">0</span></span><br><span class="line">    <span class="keyword">func</span> <span class="title function_">increment</span>() -&gt; <span class="type">Int</span> &#123; value <span class="operator">+=</span> <span class="number">1</span>; <span class="keyword">return</span> value &#125;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="keyword">let</span> counter <span class="operator">=</span> <span class="type">Counter</span>()</span><br><span class="line"><span class="type">Task</span> &#123;</span><br><span class="line">    <span class="keyword">async</span> <span class="keyword">let</span> a <span class="operator">=</span> fetchA()            <span class="comment">// 并行</span></span><br><span class="line">    <span class="keyword">async</span> <span class="keyword">let</span> b <span class="operator">=</span> fetchB()</span><br><span class="line">    <span class="keyword">let</span> (ra, rb) <span class="operator">=</span> <span class="keyword">try</span> <span class="keyword">await</span> (a, b)</span><br><span class="line">    <span class="keyword">let</span> n <span class="operator">=</span> <span class="keyword">await</span> counter.increment() <span class="comment">// 跨 actor 调用需要 await（排队）</span></span><br><span class="line">    <span class="keyword">await</span> <span class="type">MainActor</span>.run &#123; <span class="keyword">self</span>.label.text <span class="operator">=</span> <span class="string">&quot;<span class="subst">\(n)</span>&quot;</span> &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="12-1-actor-是锁吗？是队列吗？"><a href="#12-1-actor-是锁吗？是队列吗？" class="headerlink" title="12.1 actor 是锁吗？是队列吗？"></a>12.1 actor 是锁吗？是队列吗？</h3><ul>
+<li>可以**近似理解为”自带串行队列的隔离容器”**：外部的访问需要排队，由编译器保证不会发生数据竞争（编译期检查，而不只是运行时加锁）。</li>
+<li>⚠️ 和锁、串行队列的关键区别：<strong>actor 是可重入的</strong>。在 actor 方法内部 <code>await</code> 时，actor 会被释放给其他任务使用，**<code>await</code> 前后 actor 的状态可能已经变了**。所以不要假设 <code>await</code> 之后状态还和之前一样，检查和修改尽量放在同一段同步代码里完成。</li>
+<li>排队等待时不阻塞线程（挂起，而不是阻塞），这一点和锁不同。</li>
+</ul>
+<p><strong>追问链</strong>：<code>await</code> 会不会阻塞线程 → <code>Task</code> 和 <code>Task.detached</code> 的区别 → 怎么取消任务 → actor 的可重入问题 → <code>@MainActor</code> 的作用 → <code>Sendable</code> 是什么 → 和 GCD 相比的优势（结构化、编译期检查、避免线程爆炸）</p>
+<hr>
+<h2 id="13-weak-原理与引用计数存储"><a href="#13-weak-原理与引用计数存储" class="headerlink" title="13. weak 原理与引用计数存储"></a>13. weak 原理与引用计数存储</h2><blockquote>
+<p><strong>一句话回答</strong>：引用计数优先存在 isa 的 <code>extra_rc</code> 位里，存不下时转到 SideTable。weak 指针登记在 SideTable 的 weak 表中，以对象地址为 key；对象 dealloc 时，runtime 查这张表，把所有指向它的 weak 指针置为 nil。</p>
+</blockquote>
+<h3 id="13-1-isa-与引用计数的存储"><a href="#13-1-isa-与引用计数的存储" class="headerlink" title="13.1 isa 与引用计数的存储"></a>13.1 isa 与引用计数的存储</h3><ul>
+<li>arm64 上的 isa 是 <strong>nonpointer isa</strong>（优化过的 isa），64 位里除了类指针，还存了一些标志位：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>位</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>nonpointer</code></td>
+<td>是否是优化过的 isa</td>
+</tr>
+<tr>
+<td><code>has_assoc</code></td>
+<td>是否设置过关联对象</td>
+</tr>
+<tr>
+<td><code>has_cxx_dtor</code></td>
+<td>是否有 C++ 析构函数或 ARC 管理的成员变量</td>
+</tr>
+<tr>
+<td><code>shiftcls</code></td>
+<td>类对象的地址</td>
+</tr>
+<tr>
+<td><code>weakly_referenced</code></td>
+<td>是否被 weak 指针引用过</td>
+</tr>
+<tr>
+<td><code>has_sidetable_rc</code></td>
+<td>引用计数是否溢出到了 SideTable</td>
+</tr>
+<tr>
+<td><code>extra_rc</code></td>
+<td>存储引用计数</td>
+</tr>
+</tbody></table>
+<ul>
+<li>引用计数先存在 <code>extra_rc</code>；**溢出时把一半转移到 SideTable 的 <code>refcnts</code>**，并设置 <code>has_sidetable_rc</code>。</li>
+<li><strong>SideTables</strong> 是一个全局哈希表（StripedMap），按对象地址分到不同的 SideTable 上，以减少锁竞争。每个 SideTable 包含：<code>spinlock</code>（锁）、<code>refcnts</code>（引用计数表）、<code>weak_table</code>（弱引用表）。</li>
+</ul>
+<h3 id="13-2-weak-的实现过程"><a href="#13-2-weak-的实现过程" class="headerlink" title="13.2 weak 的实现过程"></a>13.2 weak 的实现过程</h3><ol>
+<li><code>__weak id p = obj;</code> → 调用 <code>objc_initWeak</code> → <code>storeWeak</code></li>
+<li>以 <strong>obj 的地址为 key</strong>，在 weak_table 里找到（或创建）对应的 <code>weak_entry</code>，把 <strong>指针 p 的地址</strong> 加进去（一个对象可以对应多个 weak 指针）。</li>
+<li>对象释放时调用 <code>dealloc</code> → <code>_objc_rootDealloc</code> → <code>rootDealloc</code>：<ul>
+<li><strong>快速路径</strong>：如果是 nonpointer isa，并且没有 weak 引用、关联对象、C++ 析构、SideTable 引用计数，就直接 <code>free</code>。</li>
+<li>否则调用 <code>object_dispose</code> → <code>objc_destructInstance</code>：<ol>
+<li>调用 C++ 析构函数，并释放 ARC 管理的成员变量</li>
+<li>移除关联对象</li>
+<li><code>clearDeallocating</code>：<strong>把 weak 表里所有指向这个对象的指针置为 nil</strong>，并清除 SideTable 中的引用计数</li>
+</ol>
+</li>
+<li>最后 <code>free</code> 掉内存。</li>
+</ul>
+</li>
+</ol>
+<h3 id="13-3-相关对比"><a href="#13-3-相关对比" class="headerlink" title="13.3 相关对比"></a>13.3 相关对比</h3><table>
+<thead>
+<tr>
+<th>修饰符</th>
+<th>引用计数</th>
+<th>对象释放后</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>strong</td>
+<td>+1</td>
+<td>—</td>
+</tr>
+<tr>
+<td>weak</td>
+<td>不变</td>
+<td>自动置为 nil（安全）</td>
+</tr>
+<tr>
+<td>assign / <code>__unsafe_unretained</code></td>
+<td>不变</td>
+<td>变成<strong>野指针</strong>（访问会崩溃）；assign 主要用于基本数据类型</td>
+</tr>
+<tr>
+<td>Swift <code>unowned</code></td>
+<td>不变</td>
+<td>访问会直接崩溃；适合能确定对方生命周期不短于自己的情况</td>
+</tr>
+</tbody></table>
+<ul>
+<li><strong>weak 有性能开销</strong>：读写 weak 指针要查哈希表并加锁，所以不要在高频代码里滥用。</li>
+<li><strong>Tagged Pointer</strong>：短的 NSString、NSNumber、NSDate 等，值直接编码在指针里，不在堆上分配，也没有引用计数（retain 和 release 会直接返回），因此访问速度快、省内存。</li>
+</ul>
+<p><strong>追问链</strong>：引用计数存在哪 → weak 表的结构 → weak 指针为什么能自动置 nil → dealloc 的完整流程 → weak 和 assign 的区别 → Tagged Pointer 是什么 → 为什么 weak 有性能开销</p>
+<hr>
+<h2 id="14-循环引用"><a href="#14-循环引用" class="headerlink" title="14. 循环引用"></a>14. 循环引用</h2><blockquote>
+<p><strong>一句话回答</strong>：两个或多个对象互相强引用，引用计数永远降不到 0，就会造成内存泄漏。最常见的三种场景是 block 捕获 self、NSTimer 强引用 target、delegate 用了 strong。解决办法是用 weak 打破环，或者在合适的时机主动断开引用。</p>
+</blockquote>
+<h3 id="14-1-Block-循环引用"><a href="#14-1-Block-循环引用" class="headerlink" title="14.1 Block 循环引用"></a>14.1 Block 循环引用</h3><p><code>self → block（被 self 的属性持有）→ self</code></p>
+<figure class="highlight objc"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">__<span class="keyword">weak</span> <span class="keyword">typeof</span>(<span class="keyword">self</span>) weakSelf = <span class="keyword">self</span>;</span><br><span class="line"><span class="keyword">self</span>.block = ^&#123;</span><br><span class="line">    __<span class="keyword">strong</span> <span class="keyword">typeof</span>(weakSelf) strongSelf = weakSelf;  <span class="comment">// 防止 block 执行到一半时 self 被释放</span></span><br><span class="line">    <span class="keyword">if</span> (!strongSelf) <span class="keyword">return</span>;</span><br><span class="line">    [strongSelf doSomething];</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+<ul>
+<li><strong>weak-strong dance</strong>：外面用 weak 打破循环；里面用 strong 保证 block 执行期间 self 不被释放。block 执行完，strongSelf 出了作用域就会释放，所以不会形成新的循环。</li>
+<li>其他办法：把 self 作为 block 的参数传进去；用 <code>__block</code> 修饰变量，并在 block 里手动置为 nil（前提是 block 一定会被执行）。</li>
+<li>⚠️ <strong>不是所有 block 都会造成循环引用</strong>：<code>[UIView animateWithDuration:]</code>、GCD 的 block、Masonry 的 block 都没有被 self 持有，所以直接用 self 没问题（只是会延长 self 的生命周期）。</li>
+<li>注意：在 block 里直接访问成员变量 <code>_name</code>，等价于访问 <code>self-&gt;_name</code>，同样会捕获 self。</li>
+</ul>
+<h3 id="14-2-NSTimer-CADisplayLink"><a href="#14-2-NSTimer-CADisplayLink" class="headerlink" title="14.2 NSTimer / CADisplayLink"></a>14.2 NSTimer / CADisplayLink</h3><p><code>RunLoop → timer → target(self)</code>，同时 self 也持有 timer。即使 self 改成弱引用 timer 也没用：RunLoop 一直持有 timer，timer 又强引用着 self，所以 <strong>dealloc 永远不会被调用，在 dealloc 里 invalidate 也就不会执行</strong>。<br>解决办法：</p>
+<ol>
+<li>iOS 10+ 使用 block 形式的 API：<code>scheduledTimerWithTimeInterval:repeats:block:</code>，在 block 里用 weakSelf。</li>
+<li><strong>NSProxy 中间对象</strong>：让 proxy 弱引用 target，再通过 <code>forwardingTargetForSelector:</code> 把消息转发给 target。timer 强引用的是 proxy，不是 self。</li>
+<li>在 <code>viewWillDisappear</code> 或 <code>didMoveToParentViewController:</code> 里主动 invalidate。</li>
+</ol>
+<h3 id="14-3-delegate"><a href="#14-3-delegate" class="headerlink" title="14.3 delegate"></a>14.3 delegate</h3><ul>
+<li>delegate 属性必须用 <code>weak</code>（一般是控制器持有 view，view 的 delegate 又指回控制器）。</li>
+</ul>
+<h3 id="14-4-Swift"><a href="#14-4-Swift" class="headerlink" title="14.4 Swift"></a>14.4 Swift</h3><figure class="highlight swift"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">self</span>.handler <span class="operator">=</span> &#123; [<span class="keyword">weak</span> <span class="keyword">self</span>] <span class="keyword">in</span></span><br><span class="line">    <span class="keyword">guard</span> <span class="keyword">let</span> <span class="keyword">self</span> <span class="keyword">else</span> &#123; <span class="keyword">return</span> &#125;</span><br><span class="line">    <span class="keyword">self</span>.doSomething()</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<ul>
+<li><code>[weak self]</code>：self 变成 Optional，最安全。</li>
+<li><code>[unowned self]</code>：不是 Optional，self 释放后再访问会崩溃，只在能确定闭包不会比 self 活得更久时使用。</li>
+</ul>
+<h3 id="14-5-怎么检测"><a href="#14-5-怎么检测" class="headerlink" title="14.5 怎么检测"></a>14.5 怎么检测</h3><ul>
+<li>Xcode 的 <strong>Debug Memory Graph</strong>、Instruments 的 <strong>Leaks</strong></li>
+<li>开源工具：<strong>MLeaksFinder</strong>（页面退出后检查对象是否被释放）、<strong>FBRetainCycleDetector</strong>（找出具体的引用环）</li>
+</ul>
+<p><strong>追问链</strong>：block 为什么会循环引用 → weak-strong dance 的原理 → 为什么 UIView 动画 block 不需要 weakSelf → NSTimer 为什么在 dealloc 里 invalidate 没用 → NSProxy 方案的原理 → Swift 中 weak 和 unowned 的区别 → 怎么检测内存泄漏</p>
+<hr>
+<h2 id="15-Block"><a href="#15-Block" class="headerlink" title="15. Block"></a>15. Block</h2><blockquote>
+<p><strong>一句话回答</strong>：Block 本质上是一个封装了函数指针和捕获变量的 OC 对象（有 isa）。它分为全局、栈、堆三种类型；局部变量按值捕获，static 变量按指针捕获，全局变量不捕获；<code>__block</code> 会把变量包装成一个结构体，所以 block 内部可以修改它。</p>
+</blockquote>
+<h3 id="15-1-本质"><a href="#15-1-本质" class="headerlink" title="15.1 本质"></a>15.1 本质</h3><figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="class"><span class="keyword">struct</span> __<span class="title">block_impl</span> &#123;</span></span><br><span class="line">    <span class="type">void</span> *isa;      <span class="comment">// 说明 block 是 OC 对象</span></span><br><span class="line">    <span class="type">int</span> Flags;</span><br><span class="line">    <span class="type">int</span> Reserved;</span><br><span class="line">    <span class="type">void</span> *FuncPtr;  <span class="comment">// block 代码块的函数指针</span></span><br><span class="line">&#125;;</span><br><span class="line"><span class="comment">// 实际的 block 结构体 = __block_impl + Desc（大小、copy/dispose 函数）+ 捕获的变量</span></span><br></pre></td></tr></table></figure>
+
+<h3 id="15-2-三种类型"><a href="#15-2-三种类型" class="headerlink" title="15.2 三种类型"></a>15.2 三种类型</h3><table>
+<thead>
+<tr>
+<th>类型</th>
+<th>条件</th>
+<th>存储位置</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>__NSGlobalBlock__</code></td>
+<td>没有捕获自动变量（局部变量）</td>
+<td>数据区</td>
+</tr>
+<tr>
+<td><code>__NSStackBlock__</code></td>
+<td>捕获了自动变量</td>
+<td>栈（作用域结束就销毁）</td>
+</tr>
+<tr>
+<td><code>__NSMallocBlock__</code></td>
+<td>栈 block 被 copy 之后</td>
+<td>堆（引用计数管理）</td>
+</tr>
+</tbody></table>
+<ul>
+<li>ARC 下以下情况会<strong>自动 copy 到堆上</strong>：赋值给 strong 变量、作为函数返回值、作为 Cocoa 中带 <code>usingBlock</code> 的方法参数或 GCD API 的参数。</li>
+<li>所以 block 属性用 copy：MRC 下必须这样写；ARC 下写 strong 其实也会自动 copy，但写 copy 是惯例。</li>
+</ul>
+<h3 id="15-3-变量捕获规则"><a href="#15-3-变量捕获规则" class="headerlink" title="15.3 变量捕获规则"></a>15.3 变量捕获规则</h3><table>
+<thead>
+<tr>
+<th>变量类型</th>
+<th>捕获方式</th>
+<th>能否在 block 内修改</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>局部自动变量（基本类型）</td>
+<td><strong>值拷贝</strong></td>
+<td>❌（需要用 <code>__block</code>）</td>
+</tr>
+<tr>
+<td>局部 static 变量</td>
+<td><strong>指针捕获</strong></td>
+<td>✅</td>
+</tr>
+<tr>
+<td>全局变量 / 全局 static 变量</td>
+<td><strong>不捕获</strong>，直接访问</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>对象类型的局部变量</td>
+<td>捕获指针；堆 block 会根据 strong 或 weak 修饰决定是否 retain</td>
+<td>指针不能改，<strong>对象内容可以改</strong>（比如 <code>[arr addObject:]</code> 不需要 <code>__block</code>）</td>
+</tr>
+</tbody></table>
+<figure class="highlight objc"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> a = <span class="number">10</span>;</span><br><span class="line"><span class="type">void</span> (^blk)(<span class="type">void</span>) = ^&#123; <span class="built_in">NSLog</span>(<span class="string">@&quot;%d&quot;</span>, a); &#125;;</span><br><span class="line">a = <span class="number">20</span>;</span><br><span class="line">blk();   <span class="comment">// 输出 10：值捕获，捕获的是定义 block 时的值</span></span><br></pre></td></tr></table></figure>
+
+<h3 id="15-4-block-原理"><a href="#15-4-block-原理" class="headerlink" title="15.4 __block 原理"></a>15.4 <code>__block</code> 原理</h3><ul>
+<li>编译器把 <code>__block int a</code> 包装成结构体 <code>__Block_byref_a_0 &#123; isa; __forwarding; flags; size; int a; &#125;</code>。</li>
+<li>block 捕获的是这个<strong>结构体的指针</strong>。</li>
+<li>block 被 copy 到堆上时，这个结构体也会被拷贝到堆上，并且<strong>栈上结构体的 <code>__forwarding</code> 会指向堆上的副本</strong>。之后不管是从栈上还是堆上访问，最终访问的都是同一份数据：<code>a-&gt;__forwarding-&gt;a</code>。</li>
+<li>⚠️ ARC 下 <code>__block</code> 修饰的对象会被强引用（MRC 下不会），所以 <code>__block</code> 不能用来解决 ARC 下的循环引用（除非手动置 nil）。</li>
+</ul>
+<h3 id="15-5-Swift-闭包对比"><a href="#15-5-Swift-闭包对比" class="headerlink" title="15.5 Swift 闭包对比"></a>15.5 Swift 闭包对比</h3><ul>
+<li>Swift 闭包默认<strong>按引用捕获</strong>变量（可以直接修改外部变量，也能看到外部之后的修改）；写在捕获列表 <code>[a]</code> 里的变量是<strong>按值捕获</strong>。</li>
+</ul>
+<p><strong>追问链</strong>：block 的本质 → 三种类型和判断条件 → ARC 下什么时候自动 copy → 为什么局部变量在 block 里不能直接修改 → <code>__block</code> 的原理和 <code>__forwarding</code> 的作用 → 修改捕获的可变数组的内容需不需要 <code>__block</code> → block 循环引用（→ 第 14 节）</p>
+<hr>
+<h2 id="16-RunLoop"><a href="#16-RunLoop" class="headerlink" title="16. RunLoop"></a>16. RunLoop</h2><blockquote>
+<p><strong>一句话回答</strong>：RunLoop 是一个事件处理循环：有事件时处理事件，没事时通过 <code>mach_msg</code> 进入休眠，有事件时再被唤醒。每个线程最多对应一个 RunLoop，主线程的 RunLoop 默认就在运行，子线程的 RunLoop 要在第一次获取时才会创建。</p>
+</blockquote>
+<h3 id="16-1-结构"><a href="#16-1-结构" class="headerlink" title="16.1 结构"></a>16.1 结构</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">CFRunLoop</span><br><span class="line"> └─ Modes（每次只能运行在一个 Mode 下，切换 Mode 要先退出再重新进入）</span><br><span class="line">     ├─ Source0：非基于 port，需要手动标记再唤醒（如 performSelector:onThread:、触摸事件的分发）</span><br><span class="line">     ├─ Source1：基于 mach port，可以由内核唤醒（系统事件、线程间的 port 通信）</span><br><span class="line">     ├─ Timers：NSTimer、performSelector:afterDelay:</span><br><span class="line">     └─ Observers：监听 RunLoop 状态的变化</span><br></pre></td></tr></table></figure>
+<ul>
+<li>常用的 Mode：<ul>
+<li><code>NSDefaultRunLoopMode</code>：默认 Mode</li>
+<li><code>UITrackingRunLoopMode</code>：ScrollView 滑动时使用</li>
+<li><code>NSRunLoopCommonModes</code>：一个<strong>标记</strong>，不是真正的 Mode。注册到它上面的事件，会同时作用于所有带 common 标记的 Mode（默认 Mode 和滑动 Mode）。</li>
+</ul>
+</li>
+<li>线程和 RunLoop 的关系：一一对应，保存在一个全局字典里（key 是线程）；线程结束时 RunLoop 也随之销毁。</li>
+</ul>
+<h3 id="16-2-Observer-监听的状态与运行流程"><a href="#16-2-Observer-监听的状态与运行流程" class="headerlink" title="16.2 Observer 监听的状态与运行流程"></a>16.2 Observer 监听的状态与运行流程</h3><p><code>Entry</code> → <code>BeforeTimers</code> → <code>BeforeSources</code> → 处理 Source0 → （有 Source1 就去处理）→ <code>BeforeWaiting</code>（进入休眠）→ <code>AfterWaiting</code>（被 Timer、Source1 或 GCD 主队列唤醒）→ 处理唤醒它的事件 → 回到 BeforeTimers 继续循环 …… → <code>Exit</code></p>
+<h3 id="16-3-典型应用（面试重点）"><a href="#16-3-典型应用（面试重点）" class="headerlink" title="16.3 典型应用（面试重点）"></a>16.3 典型应用（面试重点）</h3><table>
+<thead>
+<tr>
+<th>场景</th>
+<th>原理</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>滑动时 NSTimer 停止</strong></td>
+<td>timer 默认加在 DefaultMode 上，滑动时 RunLoop 切换到 TrackingMode。解决：把 timer 加到 <code>NSRunLoopCommonModes</code></td>
+</tr>
+<tr>
+<td><strong>AutoreleasePool 的释放时机</strong></td>
+<td>主线程 RunLoop 注册了两个 Observer：<code>Entry</code> 时 push（优先级最高）；<code>BeforeWaiting</code> 时先 pop 再 push；<code>Exit</code> 时 pop（优先级最低）。所以 autorelease 对象<strong>在 RunLoop 每次进入休眠前被释放</strong></td>
+</tr>
+<tr>
+<td><strong>卡顿监控</strong></td>
+<td>给主线程 RunLoop 添加 Observer，在子线程用信号量加超时等待。如果主线程长时间停留在 <code>BeforeSources</code> 或 <code>AfterWaiting</code> 状态（例如连续几次超过 50ms），就判定为卡顿，并抓取主线程的堆栈</td>
+</tr>
+<tr>
+<td><strong>常驻线程</strong></td>
+<td>给子线程的 RunLoop 添加一个 port（Source1），再调用 <code>run</code>，线程就不会退出（AFNetworking 2.x 的做法）</td>
+</tr>
+<tr>
+<td><strong>子线程 performSelector:afterDelay: 不执行</strong></td>
+<td>它依赖 Timer，而子线程默认没有运行 RunLoop</td>
+</tr>
+<tr>
+<td><strong>UI 刷新时机</strong></td>
+<td>对 UI 的修改会先被标记，在 <code>BeforeWaiting</code> 时由 Core Animation 统一提交渲染</td>
+</tr>
+<tr>
+<td><strong>滑动时延迟加载图片</strong></td>
+<td>用 <code>performSelector:withObject:afterDelay:inModes:@[NSDefaultRunLoopMode]</code> 设置图片，滑动时就不会执行</td>
+</tr>
+</tbody></table>
+<p><strong>追问链</strong>：RunLoop 是什么 → 和线程的关系 → Mode 的作用，为什么要切换 Mode → Source0 和 Source1 的区别 → 滑动时 NSTimer 为什么停止 → autorelease 对象什么时候释放 → 怎么用 RunLoop 监控卡顿 → 怎么实现常驻线程</p>
+<hr>
+<h2 id="17-GCD-与多线程"><a href="#17-GCD-与多线程" class="headerlink" title="17. GCD 与多线程"></a>17. GCD 与多线程</h2><blockquote>
+<p><strong>一句话回答</strong>：GCD 的核心是”队列 + 任务”：sync 和 async 决定会不会开新线程，串行和并发决定任务能不能同时执行。<strong>用 sync 往当前串行队列里提交任务一定会死锁。</strong></p>
+</blockquote>
+<h3 id="17-1-同步、异步与队列的组合"><a href="#17-1-同步、异步与队列的组合" class="headerlink" title="17.1 同步、异步与队列的组合"></a>17.1 同步、异步与队列的组合</h3><table>
+<thead>
+<tr>
+<th></th>
+<th>串行队列</th>
+<th>并发队列</th>
+<th>主队列</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>sync</strong></td>
+<td>不开新线程，串行执行</td>
+<td>不开新线程，串行执行</td>
+<td><strong>在主线程调用会死锁</strong></td>
+</tr>
+<tr>
+<td><strong>async</strong></td>
+<td>开 <strong>1 条</strong>新线程，串行执行</td>
+<td>开<strong>多条</strong>新线程，并发执行</td>
+<td>不开新线程，在主线程串行执行</td>
+</tr>
+</tbody></table>
+<h3 id="17-2-死锁"><a href="#17-2-死锁" class="headerlink" title="17.2 死锁"></a>17.2 死锁</h3><figure class="highlight objc"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 主线程执行：</span></span><br><span class="line"><span class="built_in">dispatch_sync</span>(dispatch_get_main_queue(), ^&#123; <span class="built_in">NSLog</span>(<span class="string">@&quot;1&quot;</span>); &#125;);  <span class="comment">// 死锁</span></span><br><span class="line"><span class="comment">// 原因：sync 要等 block 执行完才返回；block 排在主队列里，要等当前任务执行完才能开始；</span></span><br><span class="line"><span class="comment">// 而当前任务又在等 sync 返回，于是互相等待。</span></span><br><span class="line"></span><br><span class="line"><span class="built_in">dispatch_queue_t</span> q = dispatch_queue_create(<span class="string">&quot;q&quot;</span>, DISPATCH_QUEUE_SERIAL);</span><br><span class="line"><span class="built_in">dispatch_async</span>(q, ^&#123;</span><br><span class="line">    <span class="built_in">dispatch_sync</span>(q, ^&#123; &#125;);   <span class="comment">// 同样死锁：用 sync 往当前串行队列提交任务</span></span><br><span class="line">&#125;);</span><br></pre></td></tr></table></figure>
+
+<h3 id="17-3-常见的输出顺序题"><a href="#17-3-常见的输出顺序题" class="headerlink" title="17.3 常见的输出顺序题"></a>17.3 常见的输出顺序题</h3><figure class="highlight objc"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">NSLog</span>(<span class="string">@&quot;1&quot;</span>);</span><br><span class="line"><span class="built_in">dispatch_async</span>(dispatch_get_main_queue(), ^&#123; <span class="built_in">NSLog</span>(<span class="string">@&quot;2&quot;</span>); &#125;);</span><br><span class="line"><span class="built_in">NSLog</span>(<span class="string">@&quot;3&quot;</span>);</span><br><span class="line"><span class="comment">// 输出 1 3 2：async 不等待，提交到主队列的任务要等当前任务执行完才会执行</span></span><br></pre></td></tr></table></figure>
+
+<h3 id="17-4-常用-API"><a href="#17-4-常用-API" class="headerlink" title="17.4 常用 API"></a>17.4 常用 API</h3><table>
+<thead>
+<tr>
+<th>API</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>dispatch_group</code>（enter / leave / notify）</td>
+<td>等待多个异步任务（比如多个网络请求）全部完成后，再统一处理</td>
+</tr>
+<tr>
+<td><code>dispatch_semaphore</code></td>
+<td>控制最大并发数；把异步操作变成同步（⚠️ 不要在主线程里 wait）；也可以当锁用</td>
+</tr>
+<tr>
+<td><code>dispatch_barrier_async</code></td>
+<td>实现多读单写。⚠️ <strong>只对自定义的并发队列有效</strong>，用在全局队列上相当于普通的 async</td>
+</tr>
+<tr>
+<td><code>dispatch_once</code></td>
+<td>单例，保证只执行一次，线程安全</td>
+</tr>
+<tr>
+<td><code>dispatch_after</code></td>
+<td>延迟一段时间后<strong>提交</strong>任务（不是延迟执行，提交后还要排队）</td>
+</tr>
+<tr>
+<td><code>dispatch_apply</code></td>
+<td>并发地执行一个循环</td>
+</tr>
+</tbody></table>
+<h3 id="17-5-GCD-与-NSOperation-对比"><a href="#17-5-GCD-与-NSOperation-对比" class="headerlink" title="17.5 GCD 与 NSOperation 对比"></a>17.5 GCD 与 NSOperation 对比</h3><table>
+<thead>
+<tr>
+<th></th>
+<th>GCD</th>
+<th>NSOperation / NSOperationQueue</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>层级</td>
+<td>C API，更底层、更轻量</td>
+<td>基于 GCD 的面向对象封装</td>
+</tr>
+<tr>
+<td>任务依赖</td>
+<td>需要用 group 或 barrier 自己实现</td>
+<td><code>addDependency:</code> 直接设置</td>
+</tr>
+<tr>
+<td>取消</td>
+<td>已经提交的 block 难以取消</td>
+<td>可以 <code>cancel</code>（需要任务内部配合检查取消状态）</td>
+</tr>
+<tr>
+<td>最大并发数</td>
+<td>需要用信号量自己控制</td>
+<td><code>maxConcurrentOperationCount</code></td>
+</tr>
+<tr>
+<td>状态</td>
+<td>—</td>
+<td>可以用 KVO 监听 isExecuting、isFinished 等状态</td>
+</tr>
+</tbody></table>
+<p>适用场景：简单的异步任务用 GCD；有依赖关系、需要取消、需要控制并发数的复杂任务（如下载队列）用 NSOperation。</p>
+<h3 id="17-6-锁的性能（大致从快到慢）"><a href="#17-6-锁的性能（大致从快到慢）" class="headerlink" title="17.6 锁的性能（大致从快到慢）"></a>17.6 锁的性能（大致从快到慢）</h3><p><code>os_unfair_lock</code> &gt; <code>dispatch_semaphore</code> &gt; <code>pthread_mutex</code> &gt; <code>NSLock</code> &gt; <code>NSCondition</code> &gt; <code>pthread_mutex(recursive)</code> &gt; <code>NSRecursiveLock</code> &gt; <code>@synchronized</code></p>
+<ul>
+<li><code>OSSpinLock</code> 已经废弃，因为存在<strong>优先级反转</strong>问题：低优先级线程拿着锁，高优先级线程一直自旋等待并占用 CPU，低优先级线程得不到执行时间，锁就一直释放不了。iOS 10 起由 <code>os_unfair_lock</code> 替代。</li>
+<li>递归锁（<code>NSRecursiveLock</code>）允许同一个线程重复加锁，适合递归调用的场景。</li>
+<li><code>@synchronized</code> 内部是一个以对象为 key 的递归锁，使用最简单但最慢。</li>
+</ul>
+<p><strong>追问链</strong>：sync 和 async 的区别、串行和并发的区别 → 什么情况下会死锁 → 输出顺序题 → group 和 semaphore 的使用场景 → barrier 为什么不能用在全局队列上 → GCD 和 NSOperation 怎么选 → 锁的种类和性能 → 什么是优先级反转</p>
+<hr>
+<h2 id="18-Category、Extension-与关联对象"><a href="#18-Category、Extension-与关联对象" class="headerlink" title="18. Category、Extension 与关联对象"></a>18. Category、Extension 与关联对象</h2><blockquote>
+<p><strong>一句话回答</strong>：Category 在运行时把方法合并到类中，可以添加方法、协议和属性声明，但不能添加成员变量；Extension 在编译期就是类的一部分，可以添加成员变量。分类中的同名方法会”覆盖”原方法，其实是因为分类的方法被插到了方法列表的前面。</p>
+</blockquote>
+<h3 id="18-1-Category-和-Extension-的区别"><a href="#18-1-Category-和-Extension-的区别" class="headerlink" title="18.1 Category 和 Extension 的区别"></a>18.1 Category 和 Extension 的区别</h3><table>
+<thead>
+<tr>
+<th></th>
+<th>Category（分类）</th>
+<th>Extension（类扩展）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>生效时机</td>
+<td><strong>运行时</strong>合并到类中</td>
+<td><strong>编译期</strong>就是类的一部分</td>
+</tr>
+<tr>
+<td>能否添加成员变量</td>
+<td>❌</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>写 <code>@property</code> 时</td>
+<td>只声明 getter 和 setter，<strong>不生成成员变量和方法实现</strong></td>
+<td>生成成员变量和完整的 getter、setter</td>
+</tr>
+<tr>
+<td>是否需要类的源码</td>
+<td>不需要（可以给系统类添加分类）</td>
+<td>需要（一般写在 .m 文件里，用来声明私有属性和方法）</td>
+</tr>
+</tbody></table>
+<h3 id="18-2-为什么分类不能添加成员变量"><a href="#18-2-为什么分类不能添加成员变量" class="headerlink" title="18.2 为什么分类不能添加成员变量"></a>18.2 为什么分类不能添加成员变量</h3><ul>
+<li>对象的内存布局（<code>instanceSize</code>）在<strong>编译期就确定了</strong>，存在只读的 <code>class_ro_t</code> 里；分类在运行时才合并进来，如果这时再添加成员变量，就会改变已经创建好的对象的内存布局。</li>
+</ul>
+<h3 id="18-3-分类中的方法为什么会”覆盖”原方法"><a href="#18-3-分类中的方法为什么会”覆盖”原方法" class="headerlink" title="18.3 分类中的方法为什么会”覆盖”原方法"></a>18.3 分类中的方法为什么会”覆盖”原方法</h3><ul>
+<li>运行时加载镜像时（通过 <code>attachCategories</code>），分类的方法会被<strong>插到类的方法列表最前面</strong>。消息查找时从前往后找，先找到分类的方法就返回了。<strong>原方法其实还在</strong>，可以通过遍历方法列表找到并调用。</li>
+<li>多个分类都有同名方法时，<strong>最后参与编译的分类生效</strong>（可以在 Build Phases → Compile Sources 里调整顺序）。</li>
+<li><code>+load</code> 例外：每个分类的 <code>+load</code> 都会被调用，它是直接通过函数指针调用的，不走消息机制。<code>+initialize</code> 走消息机制，所以会被分类覆盖。</li>
+</ul>
+<h3 id="18-4-关联对象"><a href="#18-4-关联对象" class="headerlink" title="18.4 关联对象"></a>18.4 关联对象</h3><figure class="highlight objc"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">static</span> <span class="keyword">const</span> <span class="type">void</span> *kNameKey = &amp;kNameKey;   <span class="comment">// 也可以用 @selector(name) 作为 key</span></span><br><span class="line">- (<span class="type">void</span>)setName:(<span class="built_in">NSString</span> *)name &#123;</span><br><span class="line">    objc_setAssociatedObject(<span class="keyword">self</span>, kNameKey, name, OBJC_ASSOCIATION_COPY_NONATOMIC);</span><br><span class="line">&#125;</span><br><span class="line">- (<span class="built_in">NSString</span> *)name &#123;</span><br><span class="line">    <span class="keyword">return</span> objc_getAssociatedObject(<span class="keyword">self</span>, kNameKey);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<ul>
+<li><strong>底层结构</strong>（关联的值不存放在对象自己的内存里）：<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">AssociationsManager（全局，带锁）</span><br><span class="line"> └─ AssociationsHashMap：对象地址 → ObjectAssociationMap</span><br><span class="line">       └─ ObjectAssociationMap：key → ObjcAssociation（policy + value）</span><br></pre></td></tr></table></figure></li>
+<li>对象释放时，如果 isa 中的 <code>has_assoc</code> 为真，就会自动移除它的所有关联对象（见第 13.2 节 dealloc 流程）。</li>
+<li>⚠️ 关联策略<strong>没有 weak</strong>，只有 <code>ASSIGN</code>。用 ASSIGN 时，对象释放后会变成野指针。要实现弱引用的关联对象，可以先关联一个包装对象，在包装对象里用 weak 属性持有真正的对象。</li>
+</ul>
+<p><strong>追问链</strong>：Category 和 Extension 的区别 → 分类为什么不能加成员变量 → 分类的同名方法为什么会”覆盖”原方法，原方法去哪了 → 多个分类有同名方法时哪个生效 → 分类的 <code>+load</code> 和 <code>+initialize</code> 有什么区别 → 关联对象存在哪 → 关联对象怎么实现 weak</p>
+<hr>
+<h2 id="19-一页速记"><a href="#19-一页速记" class="headerlink" title="19. 一页速记"></a>19. 一页速记</h2><ul>
+<li><strong>+load</strong>：pre-main 阶段同步执行 → 删除、改到 <code>+initialize</code>、懒加载、延后执行、注册信息改成编译期写入。</li>
+<li><strong>copy vs strong</strong>：有可变子类的值类型（NSString / NSArray / block）用 copy；视图用 strong，IBOutlet 用 weak；可变属性不能用 copy。</li>
+<li><strong>copy 的引用计数</strong>：不可变对象 → 浅拷贝，原对象 +1；可变对象 → 生成新对象，计数为 1，原对象不变。copy 返回的对象已经是 +1，不需要再 retain。</li>
+<li><strong>atomic</strong>：只保证单次读或写完整，不等于线程安全 → 统一用 nonatomic，业务层自己加锁；有并发写时，读也必须同步；多读单写用 barrier 或读写锁。</li>
+<li><strong>KVC 赋值顺序</strong>：<code>setKey</code> → <code>_setKey</code> → <code>_key</code> → <code>_isKey</code> → <code>key</code> → <code>isKey</code> → <code>setValue:forUndefinedKey:</code>（崩溃）。</li>
+<li><strong>KVO</strong>：第一次添加观察者时动态生成 <code>NSKVONotifying_X</code> 子类 → 修改实例的 isa → 重写 setter（will → super set → did → 回调）、<code>class</code>、<code>dealloc</code>；setter 和 KVC 会触发，直接改 ivar 不会（手动调 will/did 可以触发）。</li>
+<li><strong>Swift 派发</strong>：静态（值类型 / final / 协议扩展）＞ vtable（class）≈ witness table（协议）＞ 消息派发（<code>@objc dynamic</code>）；vtable 和 witness table 是纯 Swift 的机制，不是 ObjC Runtime。</li>
+<li><strong>@objc vs dynamic</strong>：@objc 只是暴露给 OC；dynamic 才会强制走 <code>objc_msgSend</code>（KVO / Swizzling 需要）。</li>
+<li><strong>lazy</strong>：首次访问时初始化，只用于 var，非线程安全；<code>static let</code> 是线程安全的懒加载。</li>
+<li><strong>并发</strong>：async/await 是语法，Task 是任务，actor 负责隔离（可重入！），@MainActor 用于 UI。</li>
+<li><strong>协议扩展陷阱</strong>：协议扩展中、但没在协议里声明的方法是静态派发，按变量的声明类型调用，实现类型无法”重写”它。</li>
+<li><strong>weak 原理</strong>：SideTable 的 weak 表以对象地址为 key，记录所有 weak 指针的地址 → 对象 dealloc 时（clearDeallocating）把它们全部置为 nil；引用计数先存在 isa 的 extra_rc，溢出后转到 SideTable。</li>
+<li><strong>循环引用</strong>：block 用 weak-strong dance；NSTimer 用 block API 或 NSProxy（在 dealloc 里 invalidate 没用）；delegate 用 weak；动画 block 和 GCD block 不会造成循环引用。</li>
+<li><strong>Block</strong>：本质是 OC 对象；全局、栈、堆三种类型；局部变量按值捕获，static 变量按指针捕获，全局变量不捕获；<code>__block</code> 把变量包装成结构体，copy 到堆上后通过 <code>__forwarding</code> 访问同一份数据。</li>
+<li><strong>RunLoop</strong>：一个线程对应一个 RunLoop，有事件就处理、没事就休眠；滑动时 Timer 停止要用 CommonModes；autoreleasepool 在 BeforeWaiting 时 pop 再 push；卡顿监控是用 Observer 加信号量超时。</li>
+<li><strong>GCD</strong>：用 sync 往当前串行队列提交任务会死锁；barrier 只对自定义并发队列有效；有依赖、需要取消、需要控制并发数时用 NSOperation；OSSpinLock 因为优先级反转被废弃。</li>
+<li><strong>Category</strong>：在运行时合并，方法插到方法列表前面所以能”覆盖”原方法（原方法还在）；不能加成员变量，因为内存布局编译期就固定了；关联对象存在全局的 AssociationsHashMap 里，策略中没有 weak。</li>
+</ul>
+<hr>
+<blockquote>
+<p>下一篇计划整理：Swift 进阶（Copy-on-Write、闭包、some 与 any）、性能优化（离屏渲染、事件响应链、崩溃监控）以及架构与网络。</p>
+</blockquote>
+
+    </div>
+
+    
+    
+    
+
+      <footer class="post-footer">
+
+        
+
+
+        
+    <div class="post-nav">
+      <div class="post-nav-item">
+    <a href="/2026/12/13/Flutter-AI-%E5%AF%B9%E7%BB%83-Chatbot-%E9%95%BF%E8%BF%9E%E6%8E%A5%E8%AE%BE%E8%AE%A1%E7%AC%94%E8%AE%B0WebSocketACK%E5%BC%B1%E7%BD%91%E4%B8%8E%E6%9D%A5%E7%94%B5%E6%89%93%E6%96%AD/" rel="prev" title="Flutter AI 对练 Chatbot 长连接设计笔记：WebSocket、ACK、弱网与来电打断">
+      <i class="fa fa-chevron-left"></i> Flutter AI 对练 Chatbot 长连接设计笔记：WebSocket、ACK、弱网与来电打断
+    </a></div>
+      <div class="post-nav-item"></div>
+    </div>
+      </footer>
+    
+  </article>
+  
+  
+  
+
+
+
+          </div>
+          
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      let activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      let commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+        </div>
+          
+  
+  <div class="toggle sidebar-toggle">
+    <span class="toggle-line toggle-line-first"></span>
+    <span class="toggle-line toggle-line-middle"></span>
+    <span class="toggle-line toggle-line-last"></span>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+
+      <ul class="sidebar-nav motion-element">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <!--noindex-->
+      <div class="post-toc-wrap sidebar-panel">
+          <div class="post-toc motion-element"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%9B%AE%E5%BD%95"><span class="nav-number">1.</span> <span class="nav-text">目录</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#1-%E5%90%AF%E5%8A%A8%E4%BC%98%E5%8C%96%EF%BC%9A-load-%E6%96%B9%E6%B3%95"><span class="nav-number">2.</span> <span class="nav-text">1. 启动优化：+load 方法</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#2-%E5%B1%9E%E6%80%A7%E4%BF%AE%E9%A5%B0%E7%AC%A6%EF%BC%9Acopy-strong-weak"><span class="nav-number">3.</span> <span class="nav-text">2. 属性修饰符：copy &#x2F; strong &#x2F; weak</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#2-1-UILabel-%E7%AD%89%E8%A7%86%E5%9B%BE%E8%83%BD%E4%B8%8D%E8%83%BD%E7%94%A8-copy%EF%BC%9F"><span class="nav-number">3.1.</span> <span class="nav-text">2.1 UILabel 等视图能不能用 copy？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-2-NSString-NSArray-%E4%B8%BA%E4%BB%80%E4%B9%88%E7%94%A8-copy-%E8%80%8C%E4%B8%8D%E6%98%AF-strong%EF%BC%9F"><span class="nav-number">3.2.</span> <span class="nav-text">2.2 NSString &#x2F; NSArray 为什么用 copy 而不是 strong？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-3-copy-%E4%B8%8E-strong-%E7%9A%84-setter-%E4%BC%AA%E4%BB%A3%E7%A0%81%EF%BC%88MRC-%E8%A7%86%E8%A7%92%EF%BC%89"><span class="nav-number">3.3.</span> <span class="nav-text">2.3 copy 与 strong 的 setter 伪代码（MRC 视角）</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-4-copy-%E4%BC%9A%E4%B8%8D%E4%BC%9A%E8%AE%A9%E5%8E%9F%E5%AF%B9%E8%B1%A1%E5%BC%95%E7%94%A8%E8%AE%A1%E6%95%B0-1%EF%BC%9F"><span class="nav-number">3.4.</span> <span class="nav-text">2.4 copy 会不会让原对象引用计数 +1？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#3-%E5%BC%95%E7%94%A8%E8%AE%A1%E6%95%B0%E4%BB%80%E4%B9%88%E6%97%B6%E5%80%99-1"><span class="nav-number">4.</span> <span class="nav-text">3. 引用计数什么时候 +1</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#4-atomic-nonatomic-%E4%B8%8E%E7%BA%BF%E7%A8%8B%E5%AE%89%E5%85%A8%E3%80%81%E9%94%81"><span class="nav-number">5.</span> <span class="nav-text">4. atomic &#x2F; nonatomic 与线程安全、锁</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#4-1-atomic-vs-nonatomic"><span class="nav-number">5.1.</span> <span class="nav-text">4.1 atomic vs nonatomic</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-2-%E2%80%9C%E8%AF%BB%E4%B8%8D%E5%8A%A0%E9%94%81%EF%BC%8C%E5%86%99%E5%8A%A0%E9%94%81%E2%80%9D%E5%AF%B9%E5%90%97%EF%BC%9F"><span class="nav-number">5.2.</span> <span class="nav-text">4.2 “读不加锁，写加锁”对吗？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#5-KVC"><span class="nav-number">6.</span> <span class="nav-text">5. KVC</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#5-1-%E5%8E%9F%E7%90%86%EF%BC%88setValue-forKey-%E7%9A%84%E6%9F%A5%E6%89%BE%E9%A1%BA%E5%BA%8F%EF%BC%89"><span class="nav-number">6.1.</span> <span class="nav-text">5.1 原理（setValue:forKey: 的查找顺序）</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-2-%E5%BA%94%E7%94%A8%E5%9C%BA%E6%99%AF"><span class="nav-number">6.2.</span> <span class="nav-text">5.2 应用场景</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#6-KVO"><span class="nav-number">7.</span> <span class="nav-text">6. KVO</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#6-1-%E5%AE%9E%E7%8E%B0%E5%8E%9F%E7%90%86%EF%BC%88isa-swizzling%EF%BC%89"><span class="nav-number">7.1.</span> <span class="nav-text">6.1 实现原理（isa-swizzling）</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-2-%E4%B8%BA%E4%BB%80%E4%B9%88%E5%AD%90%E7%B1%BB%E7%9A%84-setter-%E8%83%BD%E6%94%B9%E5%88%B0%E5%8E%9F%E5%AF%B9%E8%B1%A1%E7%9A%84%E5%80%BC%EF%BC%9F"><span class="nav-number">7.2.</span> <span class="nav-text">6.2 为什么子类的 setter 能改到原对象的值？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-3-%E5%93%AA%E4%BA%9B%E6%93%8D%E4%BD%9C%E4%BC%9A%E8%A7%A6%E5%8F%91-KVO"><span class="nav-number">7.3.</span> <span class="nav-text">6.3 哪些操作会触发 KVO</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-4-%E2%9E%95-%E8%A1%A5%E5%85%85%E8%A6%81%E7%82%B9"><span class="nav-number">7.4.</span> <span class="nav-text">6.4 ➕ 补充要点</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#7-Runtime-%E5%85%B8%E5%9E%8B%E5%BA%94%E7%94%A8-amp-Method-Swizzling"><span class="nav-number">8.</span> <span class="nav-text">7. Runtime 典型应用 &amp; Method Swizzling</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#8-Swift-%E5%85%83%E7%BB%84-Tuple"><span class="nav-number">9.</span> <span class="nav-text">8. Swift 元组 Tuple</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#9-Swift-%E6%96%B9%E6%B3%95%E6%B4%BE%E5%8F%91%E6%9C%BA%E5%88%B6"><span class="nav-number">10.</span> <span class="nav-text">9. Swift 方法派发机制</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#9-1-vtable-witness-table-%E4%B8%8E%E5%86%85%E8%81%94%E3%80%81%E6%B3%9B%E5%9E%8B%E7%89%B9%E5%8C%96%E7%9A%84%E5%85%B3%E7%B3%BB"><span class="nav-number">10.1.</span> <span class="nav-text">9.1 vtable &#x2F; witness table 与内联、泛型特化的关系</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#9-2-%E5%AE%83%E4%BB%AC%E7%AE%97%E2%80%9D%E8%BF%90%E8%A1%8C%E6%97%B6%E2%80%9D%E5%90%97%EF%BC%9F"><span class="nav-number">10.2.</span> <span class="nav-text">9.2 它们算”运行时”吗？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#9-3-%E2%9E%95-%E7%BB%8F%E5%85%B8%E9%9D%A2%E8%AF%95%E9%A2%98%EF%BC%9A%E5%8D%8F%E8%AE%AE%E6%89%A9%E5%B1%95%E6%96%B9%E6%B3%95%E7%9A%84%E6%B4%BE%E5%8F%91"><span class="nav-number">10.3.</span> <span class="nav-text">9.3 ➕ 经典面试题：协议扩展方法的派发</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#10-Swift%EF%BC%9Aclass-vs-struct-protocol%E3%80%81-objc-dynamic"><span class="nav-number">11.</span> <span class="nav-text">10. Swift：class vs struct&#x2F;protocol、@objc &#x2F; dynamic</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#10-1-%E4%BB%80%E4%B9%88%E6%97%B6%E5%80%99%E7%94%A8-class"><span class="nav-number">11.1.</span> <span class="nav-text">10.1 什么时候用 class</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#10-2-%E5%8D%8F%E8%AE%AE%E7%94%A8%E5%BE%97%E5%A4%9A%EF%BC%8Cwitness-table-%E5%B0%B1%E7%94%A8%E5%BE%97%E5%A4%9A%E5%90%97%EF%BC%9F"><span class="nav-number">11.2.</span> <span class="nav-text">10.2 协议用得多，witness table 就用得多吗？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#10-3-Swift-%E5%86%99%E6%8E%A7%E5%88%B6%E5%99%A8%EF%BC%9A%E4%BB%80%E4%B9%88%E6%97%B6%E5%80%99%E9%9C%80%E8%A6%81-objc-dynamic"><span class="nav-number">11.3.</span> <span class="nav-text">10.3 Swift 写控制器：什么时候需要 @objc &#x2F; dynamic</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#11-Swift-lazy"><span class="nav-number">12.</span> <span class="nav-text">11. Swift lazy</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#12-Swift-Concurrency%EF%BC%9Aasync-await%E3%80%81Task%E3%80%81actor"><span class="nav-number">13.</span> <span class="nav-text">12. Swift Concurrency：async&#x2F;await、Task、actor</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#12-1-actor-%E6%98%AF%E9%94%81%E5%90%97%EF%BC%9F%E6%98%AF%E9%98%9F%E5%88%97%E5%90%97%EF%BC%9F"><span class="nav-number">13.1.</span> <span class="nav-text">12.1 actor 是锁吗？是队列吗？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#13-weak-%E5%8E%9F%E7%90%86%E4%B8%8E%E5%BC%95%E7%94%A8%E8%AE%A1%E6%95%B0%E5%AD%98%E5%82%A8"><span class="nav-number">14.</span> <span class="nav-text">13. weak 原理与引用计数存储</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#13-1-isa-%E4%B8%8E%E5%BC%95%E7%94%A8%E8%AE%A1%E6%95%B0%E7%9A%84%E5%AD%98%E5%82%A8"><span class="nav-number">14.1.</span> <span class="nav-text">13.1 isa 与引用计数的存储</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#13-2-weak-%E7%9A%84%E5%AE%9E%E7%8E%B0%E8%BF%87%E7%A8%8B"><span class="nav-number">14.2.</span> <span class="nav-text">13.2 weak 的实现过程</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#13-3-%E7%9B%B8%E5%85%B3%E5%AF%B9%E6%AF%94"><span class="nav-number">14.3.</span> <span class="nav-text">13.3 相关对比</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#14-%E5%BE%AA%E7%8E%AF%E5%BC%95%E7%94%A8"><span class="nav-number">15.</span> <span class="nav-text">14. 循环引用</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#14-1-Block-%E5%BE%AA%E7%8E%AF%E5%BC%95%E7%94%A8"><span class="nav-number">15.1.</span> <span class="nav-text">14.1 Block 循环引用</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#14-2-NSTimer-CADisplayLink"><span class="nav-number">15.2.</span> <span class="nav-text">14.2 NSTimer &#x2F; CADisplayLink</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#14-3-delegate"><span class="nav-number">15.3.</span> <span class="nav-text">14.3 delegate</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#14-4-Swift"><span class="nav-number">15.4.</span> <span class="nav-text">14.4 Swift</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#14-5-%E6%80%8E%E4%B9%88%E6%A3%80%E6%B5%8B"><span class="nav-number">15.5.</span> <span class="nav-text">14.5 怎么检测</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#15-Block"><span class="nav-number">16.</span> <span class="nav-text">15. Block</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#15-1-%E6%9C%AC%E8%B4%A8"><span class="nav-number">16.1.</span> <span class="nav-text">15.1 本质</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#15-2-%E4%B8%89%E7%A7%8D%E7%B1%BB%E5%9E%8B"><span class="nav-number">16.2.</span> <span class="nav-text">15.2 三种类型</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#15-3-%E5%8F%98%E9%87%8F%E6%8D%95%E8%8E%B7%E8%A7%84%E5%88%99"><span class="nav-number">16.3.</span> <span class="nav-text">15.3 变量捕获规则</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#15-4-block-%E5%8E%9F%E7%90%86"><span class="nav-number">16.4.</span> <span class="nav-text">15.4 __block 原理</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#15-5-Swift-%E9%97%AD%E5%8C%85%E5%AF%B9%E6%AF%94"><span class="nav-number">16.5.</span> <span class="nav-text">15.5 Swift 闭包对比</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#16-RunLoop"><span class="nav-number">17.</span> <span class="nav-text">16. RunLoop</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#16-1-%E7%BB%93%E6%9E%84"><span class="nav-number">17.1.</span> <span class="nav-text">16.1 结构</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#16-2-Observer-%E7%9B%91%E5%90%AC%E7%9A%84%E7%8A%B6%E6%80%81%E4%B8%8E%E8%BF%90%E8%A1%8C%E6%B5%81%E7%A8%8B"><span class="nav-number">17.2.</span> <span class="nav-text">16.2 Observer 监听的状态与运行流程</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#16-3-%E5%85%B8%E5%9E%8B%E5%BA%94%E7%94%A8%EF%BC%88%E9%9D%A2%E8%AF%95%E9%87%8D%E7%82%B9%EF%BC%89"><span class="nav-number">17.3.</span> <span class="nav-text">16.3 典型应用（面试重点）</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#17-GCD-%E4%B8%8E%E5%A4%9A%E7%BA%BF%E7%A8%8B"><span class="nav-number">18.</span> <span class="nav-text">17. GCD 与多线程</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#17-1-%E5%90%8C%E6%AD%A5%E3%80%81%E5%BC%82%E6%AD%A5%E4%B8%8E%E9%98%9F%E5%88%97%E7%9A%84%E7%BB%84%E5%90%88"><span class="nav-number">18.1.</span> <span class="nav-text">17.1 同步、异步与队列的组合</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#17-2-%E6%AD%BB%E9%94%81"><span class="nav-number">18.2.</span> <span class="nav-text">17.2 死锁</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#17-3-%E5%B8%B8%E8%A7%81%E7%9A%84%E8%BE%93%E5%87%BA%E9%A1%BA%E5%BA%8F%E9%A2%98"><span class="nav-number">18.3.</span> <span class="nav-text">17.3 常见的输出顺序题</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#17-4-%E5%B8%B8%E7%94%A8-API"><span class="nav-number">18.4.</span> <span class="nav-text">17.4 常用 API</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#17-5-GCD-%E4%B8%8E-NSOperation-%E5%AF%B9%E6%AF%94"><span class="nav-number">18.5.</span> <span class="nav-text">17.5 GCD 与 NSOperation 对比</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#17-6-%E9%94%81%E7%9A%84%E6%80%A7%E8%83%BD%EF%BC%88%E5%A4%A7%E8%87%B4%E4%BB%8E%E5%BF%AB%E5%88%B0%E6%85%A2%EF%BC%89"><span class="nav-number">18.6.</span> <span class="nav-text">17.6 锁的性能（大致从快到慢）</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#18-Category%E3%80%81Extension-%E4%B8%8E%E5%85%B3%E8%81%94%E5%AF%B9%E8%B1%A1"><span class="nav-number">19.</span> <span class="nav-text">18. Category、Extension 与关联对象</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#18-1-Category-%E5%92%8C-Extension-%E7%9A%84%E5%8C%BA%E5%88%AB"><span class="nav-number">19.1.</span> <span class="nav-text">18.1 Category 和 Extension 的区别</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#18-2-%E4%B8%BA%E4%BB%80%E4%B9%88%E5%88%86%E7%B1%BB%E4%B8%8D%E8%83%BD%E6%B7%BB%E5%8A%A0%E6%88%90%E5%91%98%E5%8F%98%E9%87%8F"><span class="nav-number">19.2.</span> <span class="nav-text">18.2 为什么分类不能添加成员变量</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#18-3-%E5%88%86%E7%B1%BB%E4%B8%AD%E7%9A%84%E6%96%B9%E6%B3%95%E4%B8%BA%E4%BB%80%E4%B9%88%E4%BC%9A%E2%80%9D%E8%A6%86%E7%9B%96%E2%80%9D%E5%8E%9F%E6%96%B9%E6%B3%95"><span class="nav-number">19.3.</span> <span class="nav-text">18.3 分类中的方法为什么会”覆盖”原方法</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#18-4-%E5%85%B3%E8%81%94%E5%AF%B9%E8%B1%A1"><span class="nav-number">19.4.</span> <span class="nav-text">18.4 关联对象</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#19-%E4%B8%80%E9%A1%B5%E9%80%9F%E8%AE%B0"><span class="nav-number">20.</span> <span class="nav-text">19. 一页速记</span></a></li></ol></div>
+      </div>
+      <!--/noindex-->
+
+      <div class="site-overview-wrap sidebar-panel">
+        <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="lijifeng"
+      src="https://blog-1311875715.cos.ap-beijing.myqcloud.com/blog/avatar.jpg">
+  <p class="site-author-name" itemprop="name">lijifeng</p>
+  <div class="site-description" itemprop="description">个人博客</div>
+</div>
+<div class="site-state-wrap motion-element">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+          <a href="/archives/">
+        
+          <span class="site-state-item-count">33</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+        <span class="site-state-item-count">1</span>
+        <span class="site-state-item-name">分类</span>
+      </div>
+      <div class="site-state-item site-state-tags">
+            <a href="/tags/">
+        <span class="site-state-item-count">37</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+
+
+  <div class="links-of-blogroll motion-element">
+    <div class="links-of-blogroll-title"><i class="fa fa-link fa-fw"></i>
+      友情链接
+    </div>
+    <ul class="links-of-blogroll-list">
+        <li class="links-of-blogroll-item">
+          <a href="https://carlwe.com/" title="https:&#x2F;&#x2F;carlwe.com&#x2F;" rel="noopener" target="_blank">carlwe</a>
+        </li>
+    </ul>
+  </div>
+
+      </div>
+
+    </div>
+  </aside>
+  <div id="sidebar-dimmer"></div>
+
+
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        
+
+        
+  <div class="beian"><a href="https://beian.miit.gov.cn/" rel="noopener" target="_blank">晋ICP备2022005502号 </a>
+      <img src="https://blog-1311875715.cos.ap-beijing.myqcloud.com/blog/policebeian.png" style="display: inline-block;">
+  </div>
+
+<div class="copyright">
+  
+  &copy; 
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-heart"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">lijifeng</span>
+</div>
+
+        
+
+
+
+
+
+
+
+
+      </div>
+    </footer>
+  </div>
+
+  
+  <script src="/lib/anime.min.js"></script>
+  <script src="/lib/velocity/velocity.min.js"></script>
+  <script src="/lib/velocity/velocity.ui.min.js"></script>
+
+<script src="/js/utils.js"></script>
+
+<script src="/js/motion.js"></script>
+
+
+<script src="/js/schemes/muse.js"></script>
+
+
+<script src="/js/next-boot.js"></script>
+
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+  
+
+</body>
+</html>
